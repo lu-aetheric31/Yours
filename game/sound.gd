@@ -1,0 +1,77 @@
+## The score is a loop. Tiny filtered noise bursts and resonances provide
+## positional feedback, so repeated slides never retrigger the music.
+extends Node
+const RATE = 24000
+var score: AudioStreamPlayer
+var clips = {}
+var pool = []
+var cursor = 0
+var level = 3
+var rng = RandomNumberGenerator.new()
+
+func _ready():
+	rng.seed = 44
+	score = AudioStreamPlayer.new()
+	add_child(score)
+	score.stream = preload("res://art/winter.ogg")
+	score.play()
+	for i in 10:
+		var player = AudioStreamPlayer.new()
+		add_child(player)
+		pool.append(player)
+	for key in ["tick","slide","pickup","land","break","warp","stamp","deny","undo"]:
+		clips[key] = effect(key)
+
+func mix_levels(music,fx):
+	score.volume_db = linear_to_db(music*.16) if music else -80
+	level = fx
+
+func play(key, pitch=1.0):
+	if level==0 or not clips.has(key): return
+	cursor=(cursor+1)%pool.size()
+	var p=pool[cursor]
+	p.stream=clips[key]
+	p.volume_db=linear_to_db(level*.16)
+	p.pitch_scale=pitch
+	p.play()
+
+func effect(key):
+	var stream=AudioStreamWAV.new()
+	stream.format=AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate=RATE
+	var seconds={"tick":.065,"slide":.26,"pickup":.36,"land":.12,"break":.23,"warp":.38,"stamp":.39,"deny":.14,"undo":.23}[key]
+	var n=int(seconds*RATE)
+	var buf=PackedByteArray()
+	buf.resize(n*2)
+	var low=0.0
+	var last=0.0
+	var phase=0.0
+	for i in n:
+		var t=float(i)/RATE
+		var f=float(i)/n
+		var noise=rng.randf_range(-1,1)
+		low=lerpf(low,noise,.27)
+		var a=0.0
+		match key:
+			"tick": a=sin(TAU*(810-270*f)*t)*.24+noise*.04
+			"land": a=low*.5+sin(TAU*(156-53*f)*t)*.34
+			"deny": a=sin(TAU*(144-47*f)*t)*.34+low*.2
+			"pickup": a=(sin(TAU*1110*t)+.41*sin(TAU*2487*t))*.24
+			"slide": a=(low-last*.68)*sin(PI*sqrt(f))*.74
+			"break": a=(noise-low)*.52*pow(absf(sin(71*f+sin(49*f))),8)+low*.31
+			"warp","undo":
+				phase+=TAU*(200+660*(f if key=="warp" else 1-f))/RATE
+				a=(sin(phase)*.28+low*.23)*sin(PI*f)
+			"stamp":
+				var tap=fmod(t,.097)
+				a=(sin(TAU*113*t)*.4+noise*.23)*exp(-tap*62)
+				if t>.1: a+=.18*sin(TAU*1320*t)*exp(-(t-.1)*10)
+		last=low
+		a*=minf(1,t*450)*(1-f)*(1-f)
+		buf.encode_s16(i*2,int(clampf(a,-1,1)*32766))
+	stream.data=buf
+	return stream
+
+func quiet():
+	score.stop()
+	for p in pool: p.stop()
