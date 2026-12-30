@@ -43,6 +43,8 @@ with tempfile.TemporaryDirectory(prefix="floe-build-") as temp:
         if (root / "docs/Play.txt").exists(): shutil.copy(root / "docs/Play.txt", staging)
         if name == "macOS" and sys.platform=="darwin":
             subprocess.run(["codesign","--verify","--deep","--strict",str(target)],check=True)
+            executable = target / "Contents/MacOS/Floe Post"
+            subprocess.run([str(executable),"--headless","--","--test","--check-delivery"],check=True,timeout=25)
         with zipfile.ZipFile(out / ("Floe-Post-"+name+".zip"),"w",zipfile.ZIP_DEFLATED) as archive:
             for file in sorted(staging.rglob("*")):
                 if file.is_file() and file.name!=".DS_Store": archive.write(file,file.relative_to(staging))

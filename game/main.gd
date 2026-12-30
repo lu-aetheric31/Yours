@@ -22,6 +22,26 @@ func _ready():
 	get_window().min_size=Vector2i(640,360)
 	configure()
 	go("menu")
+	if session_test and OS.get_cmdline_user_args().has("--check-delivery"):
+		check_delivery()
+
+# Also works in an exported build, where external test scripts are unavailable.
+func check_delivery():
+	await get_tree().create_timer(.35).timeout
+	choose(0)
+	for dir in [0,3,2]:
+		direction(dir)
+		while not trail.is_empty(): await get_tree().process_frame
+	while win_timer>0: await get_tree().process_frame
+	if page!="complete" or book.gold()!=1:
+		push_error("Delivery check failed")
+		get_tree().quit(1)
+		return
+	print("Floe Post delivery check passed")
+	await get_tree().create_timer(.3).timeout
+	choose(2)
+	escape()
+	choose(5)
 
 func configure():
 	dress(book.prefs[4])

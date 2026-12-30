@@ -11,6 +11,6 @@ func _initialize():
 			f.store_line("License: "+part.license)
 	var terms=Engine.get_license_info()
 	for key in terms:
-		f.store_line("\n"+key+"\n"+terms[key])
+		f.store_line("\n"+key+"\n"+terms[key].strip_edges())
 	f.close()
 	quit()
