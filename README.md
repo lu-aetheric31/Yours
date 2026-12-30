@@ -48,3 +48,11 @@ The packaging script works in a temporary copy and creates separate folders and 
 Game design, code, pixel art, level design, dialogue and procedural sound effects by OpenAI Codex. Instrumental score generated for this game with OpenAI Sound and edited into a one-minute loop. All game assets are bundled locally.
 
 Godot is distributed under the [MIT license](https://godotengine.org/license/). See [engine and bundled component notices](docs/GODOT-NOTICES.txt).
+
+## Browser playtest
+
+Run `python3 tools/build_web.py` to create the self-contained HTML game and
+playtest ZIP in `build/`. Open the HTML file in a modern browser. The browser
+edition uses the same route book and movement rules with a Canvas renderer.
+Run `node tests/web.cjs` to verify all browser layouts at par. Browser saves
+use local storage when available. Desktop builds remain available separately.
