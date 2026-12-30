@@ -6,5 +6,6 @@ tmp="$(mktemp -d)"
 trap 'rmdir "$tmp"' EXIT
 "$GODOT" --headless --import
 "$GODOT" --headless --script tests/solve.gd
+"$GODOT" --headless --script tests/airmail.gd
 FLOE_TEST_PATH="$tmp/profile.cfg" "$GODOT" --headless --script tests/profile.gd
 "$GODOT" --headless --script tests/play.gd -- --test

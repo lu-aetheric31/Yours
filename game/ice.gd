@@ -16,14 +16,19 @@ var letters: Dictionary
 var fissures: Dictionary
 var tunnels: Array[int]
 var all_mail: int
+var actions := 4
 
 func _init(number: int, mirror := 0) -> void:
+	if number<0: return
 	var route: Array = BOOK[number]
 	title = route[0]
 	par = route[2]
 	var rows: Array = route[1].duplicate()
 	if mirror & 1:
 		rows.reverse()
+	read_rows(rows, mirror)
+
+func read_rows(rows: Array, mirror:=0) -> void:
 	for row in rows:
 		cells += row.reverse() if mirror & 2 else row
 	width = rows[0].length()
@@ -64,7 +69,7 @@ func slide(state: Vector3i, dir: int, trail = null) -> Vector3i:
 			state.y |= letters[next]
 		if trail != null:
 			trail.append(state)
-		if cells[next] in ["B", "M"]:
+		if cells[next] in ["B", "M", "P", "Q"]:
 			break
 		if cells[next] == "O":
 			state.x = tunnels[1] if next == tunnels[0] else tunnels[0]
@@ -83,7 +88,7 @@ func route_from(state: Vector3i) -> String:
 		read += 1
 		if won(here):
 			return seen[here]
-		for dir in 4:
+		for dir in actions:
 			var next := slide(here, dir)
 			if not seen.has(next):
 				seen[next] = seen[here] + str(dir)

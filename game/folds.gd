@@ -1,0 +1,97 @@
+## Cut-paper shapes in the same pixel space as the original courier.
+extends "res://game/ink.gd"
+
+const VIOLET = Color("d6abff")
+const RASPBERRY = Color("c94759")
+const PETROL = Color("11616e")
+const PAGE = Color("fff3cd")
+
+func facet(points, color):
+	var poly=PackedVector2Array()
+	for j in range(0,points.size(),2):
+		poly.append(Vector2(points[j],points[j+1]))
+	draw_colored_polygon(poly,color)
+
+func glider(p,sz,t,mirror=false,tilt=0.0):
+	var accent=Color("aa80ee") if mirror else Color("29bead")
+	var shade=Color("7547af") if mirror else PETROL
+	var flap=round(3.0*sin(t*5))
+	draw_set_transform(p.round(),tilt,Vector2(-sz if mirror else sz,sz))
+	# Folded paper tern, with a pointed swallow tail and a wax seal.
+	facet([-4,1,1,-10-flap,4,-6,3,2],NIGHT)
+	facet([-3,1,1,-8-flap,3,-5,2,1],accent)
+	facet([-13,-4,-4,-2,4,-2,7,-6,13,-3,9,-1,5,3,-2,5,-7,2,-13,5,-9,0],NIGHT)
+	facet([-11,-3,-4,-1,5,-1,7,-5,10,-3,8,-2,4,2,-2,4,-7,1,-11,3,-8,0],SNOW)
+	facet([-9,2,-5,0,5,1,-2,4],accent)
+	facet([-2,4,5,1,8,-2,5,2],shade)
+	facet([-3,1,-10,-10+flap,0,-7+flap*.5,4,1],NIGHT)
+	facet([-3,0,-8,-8+flap,0,-6+flap*.5,3,1],SNOW)
+	facet([-8,-8+flap,1,0,-3,0],Color("a2cbe9"))
+	facet([8,-3,10,-4,12,-3,9,-2],GOLD)
+	rect(6,-4,1,1,NIGHT)
+	rect(-2,0,3,3,RASPBERRY)
+	rect(-2,0,2,1,CORAL)
+	draw_set_transform(Vector2.ZERO)
+
+func buoy(p,rung):
+	var x=p.x
+	var y=p.y
+	slab(x-10,y+5,21,5,PETROL,2)
+	slab(x-8,y+4,17,3,FOAM,1)
+	if rung:
+		slab(x-6,y-7,13,13,PETROL,3)
+		for j in 4: rect(x-4+j,y-1+j,2,2,SNOW)
+		for j in 6: rect(x-1+j,y+2-j,2,2,SNOW)
+		return
+	slab(x-3,y-13,7,7,NIGHT)
+	rect(x-1,y-11,3,3,GOLD)
+	slab(x-7,y-9,15,13,NIGHT,3)
+	slab(x-9,y,19,5,NIGHT,1)
+	slab(x-5,y-7,11,10,Color("ec843a"),2)
+	slab(x-5,y-7,8,9,GOLD,2)
+	rect(x-3,y-5,2,4,SUN)
+	rect(x-7,y+1,15,2,GOLD)
+	rect(x-2,y+5,5,2,NIGHT)
+	rect(x-1,y+5,3,1,CORAL)
+
+func spinner(p,t):
+	draw_set_transform(p.round(),0)
+	slab(-12,-12,25,25,NIGHT,5)
+	slab(-10,-10,21,21,Color("873b61"),4)
+	for i in 4:
+		draw_set_transform(p.round(),i*PI*.5+fmod(t*.7,TAU))
+		facet([0,0,0,-10,7,-5,5,-2],SNOW if i%2 else CORAL)
+		facet([0,0,0,-10,2,-4],Color("feb181"))
+	draw_set_transform(p.round(),0)
+	rect(-2,-2,5,5,GOLD)
+	draw_set_transform(Vector2.ZERO)
+
+func paper_tile(p,s,vanishing=false):
+	var d=int(s/2)
+	var x=p.x-d
+	var y=p.y-d
+	slab(x+1,y+2,s-2,s+3,NIGHT,3)
+	slab(x+1,y,s-2,s+2,PETROL,2)
+	slab(x+2,y,s-4,s-2,PAGE,2)
+	facet([x+2,y+1,p.x,p.y+4,x+2,y+s-3],Color("83d9d0"))
+	facet([x+s-2,y+1,p.x,p.y+4,x+s-2,y+s-3],Color("59c2bb"))
+	facet([x+2,y+2,x+s-2,y+2,p.x,p.y+6],PETROL)
+	facet([x+2,y+1,x+s-2,y+1,p.x,p.y+3],SNOW)
+	slab(p.x-3,p.y-1,7,6,RASPBERRY)
+	for j in 4:
+		rect(x+4+j*8,y+s-6,4,2,PETROL)
+	if vanishing:
+		slab(x+2,y+1,s-4,s-3,Color(RASPBERRY,.36))
+		for i in range(-5,6):
+			rect(p.x+i,p.y+i,2,2,RASPBERRY)
+			rect(p.x-i,p.y+i,2,2,RASPBERRY)
+
+func roost(p,mirror):
+	var c=VIOLET if mirror else FOAM
+	var shade=Color("6e4ca5") if mirror else PETROL
+	slab(p.x-15,p.y-12,30,25,NIGHT,4)
+	slab(p.x-14,p.y-11,28,22,shade,3)
+	for j in [-1,1]:
+		rect(p.x+11*j-1,p.y-7,2,14,c)
+		rect(p.x-9,p.y+8*j-1,18,2,c)
+	facet([p.x-7,p.y+4,p.x,p.y-4,p.x+7,p.y+4],c)

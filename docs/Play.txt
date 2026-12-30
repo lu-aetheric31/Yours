@@ -1,31 +1,52 @@
-FLOE POST   /   1.0.0
+FLOE POST   /   1.1.0
 
-Take one little penguin across four frozen coasts. Pick up every envelope
-and slide into the red mailbox. A gold stamp means you matched the
-shortest route. There is no time limit.
+PAPER WINGS
+Skate a route for a paper bird. Each slide records its direction and
+distance on the ticket. Fill the ticket, then press Space, press A on a
+controller, or click Send. The bird flies from its perch and copies your
+slides. Each patch of sea it crosses becomes a bridge you can skate on.
 
-Start with the arrow keys, WASD, a click in the direction of travel,
-or a controller's D-pad or left stick. Your slide ends at the water's
-edge, a rock, a dock, a star tunnel or the mailbox. Entering a purple
-star sends you to its twin. Cracked ice sinks when you leave it.
+Try this on First Fold. Slide right to collect a letter. Send the bird.
+Slide right once more to deliver the mail.
 
+The ticket keeps your most recent one, two or three slides. Dots show
+the bird's path. Keep skating to change it. Birds can fly over rocks and
+stop at the edge of the chart. Send from any solid tile. Your next flight
+replaces the old bridge, so check the red crosses before you send.
+
+Fly over gold bells to ring them. They stay rung even when a bridge
+disappears. A pink pinwheel turns the rest of the flight a quarter turn
+clockwise. The purple bird swaps east and west and flies at the same time
+as its twin. Both birds contribute tiles to the same bridge.
+
+Collect every envelope, ring all the bells and reach the red mailbox.
+Each slide and each flight costs one move. Match par for a gold stamp.
+There is no time limit. Pause for How to Fly or open the Flight Book.
+After a delivery, Watch Replay shows the route you just took.
+
+COAST ROUTE
+Take on the original 40 deliveries. Water, rocks, docks and mailboxes
+stop a slide. Purple stars take you to their twins. Cracked ice breaks
+as you leave it. Daily Post draws an extra puzzle from the coast charts.
+
+CONTROLS
 Keyboard     Controller        Action
 Arrows/WASD  D-pad/left stick  Skate or navigate
-Enter/Space  A                 Select
-Z            X                 Undo one slide
+Enter/Space  A                 Select or send the bird
+Z            X                 Undo one move, including a flight
 R            Back              Restart this route
 H            Y                 Show the next move on a shortest path
 Escape       Start/B           Pause or return
-Q/E          LB/RB             Change coast in the route book
+Q/E          LB/RB             Change region in either book
 F11                            Toggle fullscreen
 
-Right-click to undo or go back. You can also click the controls below
-the ice. On the settings screen, click the left or right half of a row.
-Settings includes quieter audio, reduced motion and unlocked outfits.
+Click in the direction you want to travel. Right-click to undo or go back.
+In Settings, click the left or right half of a row to change sound,
+motion, display or your outfit.
 
-Campaign progress saves locally. Daily Post changes with your device's
-calendar and can be played offline. The daily board starts over when
-you leave it. Your best result for that date stays in your logbook.
+Each campaign saves your progress locally and separately. Daily Post
+uses your device's date. Your best score stays in the logbook for that
+date, even if you leave and restart the puzzle.
 
 Keep the game and its data files together. On Windows or Linux, extract
 the whole folder before launching. Built with Godot Engine.

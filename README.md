@@ -2,9 +2,30 @@
 
 ![Floe Post](docs/store/header.png)
 
-A penguin, a bag of letters and a bay with no brakes. Slide across the ice, collect the mail and reach the red postbox. Every ten deliveries, someone on the coast writes back.
+**Skate a flight path. Send a paper bird. Cross the bridge it folds for you.**
 
-Floe Post is an offline, single-player puzzle game built in Godot 4.8. There are 40 campaign routes, four illustrated coasts and a daily puzzle drawn from 60 extra routes with four orientations. No timer or move limit. A gold stamp marks a shortest solution.
+Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 72 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
+
+## Paper Wings
+
+Your last one, two or three slides become a paper bird's flight plan. Skate two tiles east and two north. The bird will trace that same corner from its own perch, laying envelopes across the water. You might skate away from your destination just to draw the bridge that takes you there.
+
+![Two slides recorded on the flight ticket in Dog Ear](docs/store/paper-wings.png)
+
+Send from solid ice. The dotted line shows where the bird will fly. Each new flight replaces the last bridge, and red crosses mark the pieces you will lose.
+
+- **Paper Strait** introduces the first eight crossings. Record distance as well as direction and use perches to stop a slide.
+- **Bellwater** has floating bells only the bird can ring. They stay rung when you lift the bridge.
+- **Clockwind Cape** puts pinwheels in the flight path. Each turns the rest of the path clockwise, even midway through a slide.
+- **Mirror Reach** gives your flight plan to two birds at once. The purple one swaps east and west. Together they make a single bridge.
+
+![Two birds folding a bridge from opposite ends](docs/store/twin-flight.png)
+
+Each slide and each send costs one move. Open How to Fly or the Flight Book from pause. After each delivery, choose Watch Replay to see your own solution again. A letter arrives from the coast every eight flights.
+
+## Coast Route and Daily Post
+
+The original 40 routes, four coasts and their postcards remain playable. Daily Post picks from 60 extra boards in four orientations. Both campaigns save separately and contribute gold stamps toward the same outfits.
 
 ## Play
 
@@ -13,14 +34,14 @@ Open `project.godot` in Godot 4.8 and press F5. On macOS, the included `Play Flo
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
 | Move or select a direction | Arrows or WASD | D-pad or left stick |
-| Confirm | Enter or Space | A |
+| Confirm or send the bird | Enter or Space | A |
 | Undo | Z or Backspace | X |
 | Restart | R | Back |
 | Hint | H | Y |
 | Pause or back | Esc | Start or B |
 | Change coast | Q or E | LB or RB |
 
-Click in the direction you want to travel. Right-click to undo. F11 switches fullscreen. Switch to reduced motion in Settings or change your outfit after earning 3, 10, 20 or 40 gold stamps.
+Click in the direction you want to travel or click Send on the flight plan. Right-click to undo. F11 switches fullscreen. Switch to reduced motion in Settings or change your outfit after earning 3, 10, 20 or 40 gold stamps.
 
 ![A delivery across Glass Strait](docs/store/route25.png)
 
@@ -36,12 +57,13 @@ python3 tools/package.py
 
 The packaging script works in a temporary copy and creates separate folders and ZIPs in `build/`. Pass `Windows`, `Linux` or `macOS` to select one target. For unpacked templates, set `TEMPLATES` to the directory containing `macos.zip`, `linux_release.x86_64` and `windows_release_x86_64.exe`. Build the Mac version on macOS for local signing and validation.
 
-- `game/ice.gd` defines movement and the breadth-first search behind hints. Each state records a tile, collected mail and missing ice.
-- `game/main.gd` handles input, animation, saving and navigation. `game/logbook.gd` stores a replay of the current campaign route and best scores in `user://post.cfg`.
-- `game/ink.gd`, `game/coast.gd` and `game/view.gd` paint the sprites, bitmap text, sky, water, boards and menus.
-- `tools/chart_routes.py` builds the route book. The shipped levels are fixed in `game/routes.gd`. Changing their order affects existing saves.
-- `tools/check.sh` traces 280 optimal solutions, checks a temporary profile and plays the campaign plus a daily route. To check an exported executable, launch it with `-- --test --check-delivery`. It plays the first puzzle using a disposable profile and exits from the menu.
-- `tools/capsules.gd` and `tests/capture.gd` generate the [store art and screenshots](docs/store). Run the latter with `-- --test` in a graphical session. See [Steam release notes](docs/Steam.md).
+- `game/ice.gd` handles skating and the shortest-path search for hints. `game/wings.gd` adds recorded slides, bells and a replaceable bridge. Flight previews, play and hints all use the same paths.
+- `game/main.gd` handles input, animation, replays and menus. `game/logbook.gd` stores best scores and the moves in each active campaign in `user://post.cfg`. Older profiles start Paper Wings with their coast progress intact.
+- `game/ink.gd`, `game/coast.gd`, `game/folds.gd`, `game/air_view.gd` and `game/view.gd` draw the game.
+- `tools/chart_routes.py` builds the original route book. The shipped boards are fixed in `game/routes.gd` and `game/airmail.gd`. Changing their order affects existing saves.
+- `tools/check.sh` verifies par on 312 layouts, checks a temporary profile, plays both campaigns and a daily route, and watches all 32 flight replays. It also checks that every new route needs a flight and that wind and twins matter to the shortest solutions.
+- Launch an exported game with `-- --test --check-delivery` to play the first flight with a disposable profile and exit.
+- `tools/capsules.gd`, `tests/capture.gd` and `tests/flight_capture.gd` generate the [store art and screenshots](docs/store). Use a graphical session and pass `-- --test` to the two capture scripts. See the [Steam release notes](docs/Steam.md).
 
 ## Credits
 
@@ -51,8 +73,4 @@ Godot is distributed under the [MIT license](https://godotengine.org/license/). 
 
 ## Browser playtest
 
-Run `python3 tools/build_web.py` to create the self-contained HTML game and
-playtest ZIP in `build/`. Open the HTML file in a modern browser. The browser
-edition uses the same route book and movement rules with a Canvas renderer.
-Run `node tests/web.cjs` to verify all browser layouts at par. Browser saves
-use local storage when available. Desktop builds remain available separately.
+The lightweight browser playtest covers Coast Route and Daily Post. Paper Wings is in the Godot game. Run `python3 tools/build_web.py` to create the self-contained HTML game and browser ZIP in `build/`. Open the HTML file in a modern browser. Run `node tests/web.cjs` to verify all browser layouts at par. Browser saves use local storage when available.

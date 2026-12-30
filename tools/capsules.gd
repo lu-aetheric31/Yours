@@ -23,14 +23,14 @@ class Cover extends "res://game/view.gd":
 				x=76
 				y=111
 				s=7
-				title_scene(.3)
+				title_scene(.3,26)
 			2:
 				x=12
 				y=55
 				s=8
 				bird(420,226,5,.33)
-				blit(sprites.mail,299,107,2)
-				star(302,107,5,SUN)
+				glider(Vector2(313,92),2.85,.3)
+				star(277,115,5,SUN)
 			3:
 				x=325
 				y=17
@@ -38,6 +38,7 @@ class Cover extends "res://game/view.gd":
 				slab(392,281,98,10,Color("76b0d6"),4)
 				bird(436,285,4,.3)
 				blit(sprites.box,481,177,4)
+				glider(Vector2(341,203),2.9,.3)
 				star(374,161,4,SUN)
 				star(538,60,3,SNOW)
 		logo("FLOE",x,y,s,false)

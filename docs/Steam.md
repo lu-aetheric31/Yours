@@ -4,18 +4,22 @@
 
 **Short description**
 
-Carry a bag of letters across a bay with no brakes. Plan each slide, cross cracking ice and ride star tunnels through 40 wintry puzzles. Take your time, or chase a gold stamp on every delivery.
+Skate a flight path for an origami bird. It copies your turns and folds a bridge across the sea. Send it again and the old bridge disappears. Deliver the mail in 72 cozy puzzles with a little penguin and a very clever sheet of paper.
 
 **About the game**
 
-The lighthouse keeper is waiting for a letter. The cook is missing a recipe. Somewhere out beyond the last stretch of ice, an envelope has your name on it.
+Your next delivery is on the other side of the bay. The only way across is to write the directions with your feet.
 
-You play a little penguin on the coastal mail run. One push sends you sliding until you hit an edge, a rock or a place to stop. Pick up every letter on your way to the mailbox. A shortcut across thin ice might disappear behind you, and a pair of purple stars might take you exactly where you need to go.
+**Skate the bridge you need.** Slide east for three tiles, then north for one. A paper bird launches from its perch and flies that same crooked path, leaving a trail of envelopes you can skate across. With every new flight, your old bridge folds away. Sometimes the shortest way home starts with a long slide in the wrong direction.
 
-- Deliver the mail across four coasts and collect postcards from the people you meet.
-- Solve 40 routes at your own pace with unlimited undo and hints that work from your current position.
-- Match the shortest routes to collect gold stamps and unlock new hats and scarves.
-- Return for a daily puzzle that works offline.
+**Give one set of directions to two birds.** Over 32 Paper Wings puzzles, ring bells in the fog, catch a wind that bends the rest of your flight and guide a pair of birds that disagree on which way is east. Every eight deliveries, someone writes back.
+
+**Take the coast route.** There are 40 more deliveries on cracking ice, wooden docks and star tunnels, plus a daily puzzle you can play offline.
+
+- See the flight path and the tiles you'll lose before you send.
+- Take your time, undo a whole flight or ask for a hint from where you stand.
+- Watch a replay of your Paper Wings delivery.
+- Earn gold stamps and unlock new hats and scarves.
 
 **Suggested tags**
 
@@ -37,7 +41,7 @@ Before a public release, test installation, launch, saving, controllers and reso
 
 ## Store artwork
 
-The [store folder](store) includes main, small, header and vertical capsules and five 1920 × 1080 gameplay captures. The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
+The [store folder](store) includes main, small, header and vertical capsules and eight 1920 × 1080 gameplay captures. Lead with [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
 
 ## Suggested content survey disclosure
 

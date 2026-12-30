@@ -36,10 +36,78 @@ func settle():
 func play_route():
 	var answer=g.ice.route_from(g.state)
 	for k in answer:
-		key([KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP][int(k)])
+		key([KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP,KEY_SPACE][int(k)])
 		moves+=1
 		settle()
 	check(g.page=="complete" and g.inputs.length()==g.ice.par,"Receipt "+str(g.number))
+
+func test_wings():
+	var coast=[g.book.best.duplicate(),g.book.route,g.book.path,g.book.daily.duplicate()]
+	g.go("menu",6)
+	key(KEY_ENTER)
+	check(g.page=="brief","New flight briefing")
+	key(KEY_ENTER)
+	key(KEY_SPACE)
+	check(g.inputs.is_empty() and g.notice!="","Prevent empty flight")
+	key(KEY_RIGHT)
+	settle()
+	key(KEY_H)
+	check(g.hint==4,"Flight hint")
+	var before=g.state
+	pad(JOY_BUTTON_A)
+	g._process(.045)
+	check(g.sending(),"Flight animation")
+	key(KEY_Z)
+	check(g.state==before and g.trail.is_empty() and g.inputs=="0","Undo in midair")
+	pad(JOY_BUTTON_A)
+	settle()
+	var landed=g.state
+	check(g.ice.bridge(landed.z)!=0 and g.book.wing_path=="04","Save a bridge")
+	key(KEY_ESCAPE)
+	g.choose(5)
+	check(g.page=="how","Flight school")
+	key(KEY_ESCAPE)
+	g.choose(4)
+	key(KEY_ENTER)
+	check(g.page=="play" and g.ice.bridge(g.state.z)!=0 and g.inputs=="04","Resume bridge")
+	pad(JOY_BUTTON_X)
+	pad(JOY_BUTTON_X)
+	check(g.state==g.ice.start and g.inputs.is_empty(),"Undo after resuming")
+	key(KEY_ESCAPE)
+	g.choose(3)
+	key(KEY_E)
+	key(KEY_ENTER)
+	check(g.page=="flights" and g.chapter==1,"Locked flight")
+	key(KEY_Q)
+	key(KEY_ENTER)
+	for n in 32:
+		if n%8==0:
+			check(g.page=="brief","Briefing "+str(n))
+			key(KEY_ENTER)
+		check(g.page=="play" and g.wing_mode and g.number==n,"Flight "+str(n))
+		play_route()
+		var end=[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.wing_best.duplicate()]
+		key(KEY_UP)
+		key(KEY_ENTER)
+		check(g.page=="replay" and g.state==g.ice.start,"Open replay")
+		var saw_delivery=false
+		for frame in 800:
+			g._process(.05)
+			if g.page!="replay": break
+			if g.ice.won(g.state): saw_delivery=true
+		check(saw_delivery and g.page=="complete","Replay finished on "+str(n))
+		check(end==[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.wing_best],"Replay changed progress")
+		if n==0:
+			g.choose(3)
+			for frame in 13: g._process(.05)
+			key(KEY_ESCAPE)
+			check(g.page=="complete" and g.state==end[1] and g.trail.is_empty(),"Stop a replay")
+		key(KEY_ENTER)
+		if (n+1)%8==0:
+			check(g.page=="airletter","Reply after flight "+str(n))
+			key(KEY_ENTER)
+	check(g.page=="menu" and g.book.wing_gold()==32,"Final flight")
+	check(coast==[g.book.best,g.book.route,g.book.path,g.book.daily],"Coast records changed")
 
 func run():
 	g=load("res://game/main.tscn").instantiate()
@@ -49,6 +117,7 @@ func run():
 	g.book.prefs[0]=0
 	g.book.prefs[1]=0
 	g.configure()
+	key(KEY_DOWN) # Coast campaign follows Paper Wings
 	key(KEY_ENTER)
 	check(g.page=="play","Startup")
 	key(KEY_H)
@@ -98,7 +167,8 @@ func run():
 	check(g.book.prefs[1]==1,"Options")
 	key(KEY_ESCAPE)
 	check(g.page=="menu","Back from settings")
-	print("Campaign and daily played in ",moves," moves. Failures: ",failures)
+	test_wings()
+	print("Both campaigns and daily played in ",moves," moves. Failures: ",failures)
 	g.sound.quiet()
 	await create_timer(.15).timeout
 	quit(1 if failures>0 else 0)

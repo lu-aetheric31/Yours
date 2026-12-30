@@ -1,5 +1,4 @@
-extends "res://game/ink.gd"
-const Ice=preload("res://game/ice.gd")
+extends "res://game/air_view.gd"
 const Coast=preload("res://game/coast.gd")
 const LOGO={
 	"F":["1111111","1111111","1100000","1111110","1111110","1100000","1100000","1100000"],
@@ -16,48 +15,6 @@ const CARDS=[
 	["Soundings","Your bundle of drawings made it through!","I've pinned them up above my bunk. The","children got every detail of the ship right,","even the socks drying from the mast.","Bo, aboard the Petrel"],
 	["For the courier","This one is for you. We sent it from lamp","to kitchen to ship so we could all sign.","Look across the bay. See those lights?","Every single one is a home you reached.","With love, the whole coast"]
 ]
-var page="menu"
-var chapter=0
-var clock=0.0
-var page_age=0.0
-var hits={}
-var cursor=0
-var pad=false
-var book
-var sound
-var ice
-var number=0
-var daily=false
-var day=""
-var inputs=""
-var past=[]
-var state=Vector3i.ZERO
-var trail=[]
-var heading=0
-var bump=0.0
-var step_time=0.0
-var facing=false
-var hint=-1
-var notice=""
-var note_time=0
-var new_coat=false
-var particles=[]
-var plates={}
-
-func burst(pos,tint,count,strength=1.0):
-	if book.prefs[3]: return
-	for i in count:
-		var v=Vector2(randf_range(-45,45),randf_range(-72,-9))*strength
-		particles.append([pos,v,tint,randf_range(.2,.55)])
-
-func update_particles(dt):
-	for i in range(particles.size()-1,-1,-1):
-		var p=particles[i]
-		p[0]+=p[1]*dt
-		p[1].y+=125*dt
-		p[3]-=dt
-		if p[3]<=0: particles.remove_at(i)
-
 func _draw():
 	if not book: return
 	hits.clear()
@@ -81,10 +38,14 @@ func _draw():
 		var y=posmod(int(i*61+time*(8+i%12)),360)
 		rect(x,y,2 if i%7==0 else 1,1+i%2,Color(SNOW,.26+(i%5)*.12))
 	if title: title_scene(time)
-	elif page not in ["map","letter","postcard"]: board(time)
+	elif page not in ["map","letter","postcard","brief","flights","airletter"]: board(time)
 	match page:
 		"menu": main_menu(time)
-		"play": play_hud()
+		"brief": briefing(time)
+		"how": instructions()
+		"flights": flights()
+		"airletter": wing_letter()
+		"play","replay": play_hud()
 		"map": atlas()
 		"guide": guide()
 		"credits": credits()
@@ -96,7 +57,7 @@ func _draw():
 		rect(0,0,640,14,NIGHT)
 		label("Save unavailable. Progress will only last this session.",320,4,GOLD,1,1)
 
-func title_scene(t):
+func title_scene(t,flight_drop=0):
 	# Distant lightkeeper and a few freshly landed flakes.
 	var beam=.5+.5*cos(t*1.7)
 	star(334,147,4+roundi(beam*3),Color(SUN,.3+.6*beam))
@@ -107,12 +68,14 @@ func title_scene(t):
 	blit(sprites.box,499,178,4)
 	var bob=roundf(sin(t*2.65)*1.35)
 	bird(431,285+bob,4,t)
-	# An envelope, tilted on the breeze.
-	draw_set_transform(Vector2(360,110+sin(t*2)*4),-.20+.08*sin(t*2))
-	blit(sprites.mail,-17,-11,2)
-	draw_set_transform(Vector2.ZERO)
-	star(376,87+cos(2*t)*4,3,SUN)
-	star(335,99+sin(2*t)*4,2,SNOW)
+	# An origami courier and the little sky trail it unfolded from.
+	for i in 16:
+		var u=i/16.0
+		var p=Vector2(263+109*u,122-(31-flight_drop)*u+12*sin(5*u+t*.7))
+		rect(p.x,p.y,3,2,Color(SUN,.23+.7*u))
+	glider(Vector2(386,88+flight_drop+sin(t*2)*5),3,t,false,0)
+	star(421,56+flight_drop+cos(t*2)*3,3,SUN)
+	star(345,62+flight_drop+sin(t*2)*3,2,SNOW)
 
 func logo(word,x,y,s,second):
 	for layer in 4:
@@ -145,9 +108,9 @@ func main_menu(t):
 	star(54,49,4,SNOW)
 	star(260,131,4,SUN)
 	star(271,117,2,SNOW)
-	var names=["Continue" if book.path or book.best[0] else "Start route","Route book","Daily post","Settings","Field guide","Quit"]
-	for i in names.size():
-		var y=164+i*29
+	var names=["Coast route","Route book","Daily post","Settings","Field guide","Quit","Paper wings"]
+	for i in [6,0,1,2,3,4,5]:
+		var y=157 if i==6 else 190+i*27
 		var active=i==cursor
 		var x=62+(4 if active else 0)
 		hits[i]=Rect2(56,y-1,203,27)
@@ -156,37 +119,25 @@ func main_menu(t):
 			slab(x,y,189,25,Color("c86434"),3)
 			slab(x,y,189,22,GOLD,3)
 			rect(x+3,y,183,2,SUN)
-			blit(sprites.mail,x+10,y+6)
+			if i==6: glider(Vector2(x+19,y+11),.85,t,false,0)
+			else: blit(sprites.mail,x+10,y+6)
 			label(names[i],x+35,y+4,NIGHT,2)
 		else:
 			slab(x,y,189,23,Color(NIGHT,.76),3)
 			label(names[i],x+35,y+5,PALE,2)
-			star(x+19,y+11,2,Color("5b9aca"))
-	label("FLOE POST   /   1.0",622,343,PALE,1,2)
-
-func tile_size():
-	return mini(42,int(240.0/ice.height))
-
-func center(i):
-	var s=tile_size()
-	return Vector2(320,172)+Vector2(ice.point(i))*s-Vector2((ice.width-1)*s,(ice.height-1)*s)*.5
-
-func count_mail():
-	var count=0
-	for bit in ice.letters.values():
-		if state.y & bit: count+=1
-	return count
-
-func warp_step():
-	return trail.size()>0 and ice.cells[state.x]=="O" and ice.cells[trail[0].x]=="O"
-
-func duration():
-	if book.prefs[3]: return .022
-	return .24 if warp_step() else .082
+			if i==6: glider(Vector2(x+19,y+11),.85,t,false,0)
+			else: star(x+19,y+11,2,Color("5b9aca"))
+	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird"]
+	slab(290,324,325,24,Color(NIGHT,.86),3)
+	label(blurb[cursor],302,333,PALE)
+	if cursor==6 or cursor==0:
+		var n=book.wing_route+1 if cursor==6 else book.route+1
+		label("%02d / %02d"%[n,32 if cursor==6 else 40],602,333,GOLD,1,2)
 
 func board(t):
 	var s=tile_size()
 	for i in ice.cells.length():
+		if wing_mode and ice.sea & (1 << i): continue
 		if ice.water(i,state.z): continue
 		var p=center(i)
 		var x=p.x-s*.5
@@ -197,6 +148,7 @@ func board(t):
 		rect(x+s-6,y+s,3,4,Color("65c7de"))
 	for i in ice.cells.length():
 		var p=center(i)
+		if wing_mode and ice.sea & (1 << i): continue
 		if ice.water(i,state.z):
 			if ice.cells[i]=="X":
 				for k in 4: slab(p.x-12+k*7,p.y+sin(t+2*k)*5,5+k%3,3,Color("82cddf"),1)
@@ -256,9 +208,10 @@ func board(t):
 				if state.y==ice.all_mail:
 					star(p.x-13,p.y-17,4,GOLD)
 					star(p.x+12,p.y-9,3,SUN)
+	if wing_mode: air_layer(t)
 	var pos=center(state.x)
 	var scale_b=1.0
-	if not trail.is_empty():
+	if not trail.is_empty() and not sending():
 		var part=clampf(step_time/duration(),0,1)
 		if warp_step():
 			if part>.5: pos=center(trail[0].x)
@@ -273,7 +226,7 @@ func board(t):
 		pos.x+=sin(bump*65)*bump*16
 	slab(pos.x-12,pos.y+9,24,5,Color("539fc5"))
 	if scale_b>.1:
-		var glide=not trail.is_empty() and not warp_step() and not book.prefs[3]
+		var glide=not trail.is_empty() and not sending() and not warp_step() and not book.prefs[3]
 		if glide:
 			var lean=[.16,0,-.16,0][heading]
 			draw_set_transform((pos+Vector2(0,11)).round(),lean)
@@ -281,31 +234,25 @@ func board(t):
 			draw_set_transform(Vector2.ZERO)
 		else:
 			bird(pos.x,pos.y+11,scale_b,t,facing,false)
-	if hint>=0 and trail.is_empty():
+	if hint>=0 and hint<4 and trail.is_empty():
 		var to=pos+Vector2(Ice.DIR[hint])*(24+roundf(sin(t*6)*2))
 		arrow(to,hint)
-	elif number==0 and inputs=="" and page=="play":
+	elif wing_mode and number==0 and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
+		arrow(pos+Vector2(20+roundf(sin(t*5)*2),0),0)
+	elif not wing_mode and number==0 and inputs=="" and page=="play":
 		for d in [0,3]: arrow(pos+Vector2(Ice.DIR[d])*(27+roundf(sin(t*5)*2)),d)
 	for fx in particles:
 		star(fx[0].x,fx[0].y,1 if fx[3]>.18 else 0,fx[2])
 
-func arrow(pos,d):
-	draw_set_transform(pos,d*PI/2)
-	for j in range(-5,6):
-		rect(2-abs(j),j-1,6,3,NIGHT)
-	for j in range(-5,6):
-		rect(3-abs(j),j,4,1,GOLD)
-	draw_set_transform(Vector2.ZERO)
-
 func play_hud():
 	slab(10,8,302,30,Color(NIGHT,.88),4)
-	label(Ice.DISTRICTS[chapter] if not daily else day,22,12,CYAN,1,0,2)
+	label(Wings.REGIONS[chapter] if wing_mode else (Ice.DISTRICTS[chapter] if not daily else day),22,12,CYAN,1,0,2)
 	label(("%02d "%(number+1) if not daily else "")+ice.title,22,21,SNOW,2)
 	slab(323,8,256,30,Color(NIGHT,.88),4)
 	blit(sprites.mail,334,17)
 	label("%d/%d"%[count_mail(),ice.letters.size()],357,16,GOLD,2)
 	rect(400,14,1,18,BLUE)
-	label("Slides",409,20,PALE)
+	label("Moves" if wing_mode else "Slides",409,20,PALE)
 	label(str(inputs.length()),453,16,SNOW,2 if inputs.length()<4 else 1)
 	blit(sprites.stamp,502,17)
 	label("Par",520,20,SUN)
@@ -314,7 +261,16 @@ func play_hud():
 	slab(585,8,44,30,NIGHT,4)
 	for x in [601,610]: rect(x,17,4,12,SNOW)
 	var help=notice
-	if help=="":
+	if wing_mode:
+		flight_plan()
+		if page=="replay":
+			slab(116,314,408,34,Color(NIGHT,.94),4)
+			glider(Vector2(138,333),1,0)
+			label("Your delivery   /   Replay",161,328,SNOW)
+			option(0,"End replay",386,320,129)
+			return
+		if help=="": help=wing_tip()
+	elif help=="":
 		if state.y==ice.all_mail: help="All letters aboard! Slide to the red mailbox."
 		elif number==0: help="Slide over both letters, then reach the red mailbox."
 		elif number==1: help="Ice edges and rocks stop you. Use them to turn."
@@ -337,24 +293,6 @@ func play_hud():
 		label(["Slide","Undo","Restart","Hint","Pause"][i],x+w+7,334,SNOW)
 		if i in [1,2,3]: hits[i-1]=Rect2(x-4,324,82 if i==1 else 95,26)
 	hits[4]=Rect2(477,324,106,26)
-
-func panel(x,y,w,h):
-	rect(0,0,640,360,Color(NIGHT,.52))
-	slab(x-3,y-3,w+6,h+9,NIGHT,7)
-	slab(x-1,y-1,w+2,h+3,Color("4c7ca6"),5)
-	slab(x,y,w,h,DEEP,5)
-	rect(x+5,y,w-10,1,CYAN)
-	for a in [x+11,x+w-12]:
-		for b in [y+11,y+h-12]:
-			star(a,b,2,BLUE)
-
-func option(id,t,x,y,w,h=23):
-	var on=cursor==id
-	hits[id]=Rect2(x,y,w,h)
-	slab(x,y+2,w,h,NIGHT,3)
-	slab(x,y,w,h,GOLD if on else BLUE,3)
-	if on: rect(x+3,y,w-6,1,SUN)
-	label(t,x+w*.5,y+floor((h-7)*.5),NIGHT if on else SNOW,1,1,2)
 
 func atlas():
 	panel(77,36,486,284)
@@ -406,7 +344,7 @@ func guide():
 		["Docks","Wooden planks stop you mid-slide."],
 		["Cracks","This ice breaks when you leave it."],
 		["Stars","Enter one to land on its twin."],
-		["Stamps","Match par for gold. Earn new hat colors."],
+		["Wings","A sends the bird. Pause for flight rules." if pad else "Space sends a bird. Pause for flight rules."],
 		["Tools","X undo   Y hint   Back restart   Start pause" if pad else "Z undo   H hint   R restart   Esc pause"]
 	]
 	for i in tips.size():
@@ -442,12 +380,21 @@ func settings():
 	option(5,"Back",235,286,170)
 
 func pause_panel():
+	if wing_mode:
+		panel(191,48,258,264)
+		title_text("Paper wings",320,73,SNOW,2,1)
+		for i in 6:
+			option(i,["Resume","Restart route","Settings","Flight book","Main menu","How to fly"][i],219,106+i*32,202)
+		return
 	panel(191,64,258,232)
 	title_text("Paused",320,89,SNOW,2,1)
 	for i in 5:
 		option(i,["Resume","Restart route","Settings","Route book","Main menu"][i],219,124+i*30,202)
 
 func receipt():
+	if wing_mode:
+		wing_receipt()
+		return
 	panel(155,62,330,236)
 	var perfect=inputs.length()<=ice.par
 	blit(sprites.stamp if perfect else sprites.mail,300 if perfect else 294,80,3)
