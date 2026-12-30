@@ -1,14 +1,200 @@
-const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
-const routes=fs.readFileSync("game/routes.gd","utf8").split("\n").filter(s=>s.startsWith("\t[")).map(s=>JSON.parse(s.trim().replace(/,$/,"")));
-const ctx={console,DATA:{routes,glyphs:{},images:{},music:""},document:{querySelector:()=>({getContext:()=>({}),addEventListener:()=>{}}),addEventListener:()=>{}},Audio:class{play(){return Promise.resolve()}},Image:class{},localStorage:{getItem:()=>null,setItem:()=>{}},requestAnimationFrame:()=>{},performance:{now:()=>0},navigator:{}};
-vm.runInNewContext(fs.readFileSync("web-playtest/game.js","utf8")+`
-let checked=0;
-for(let i=0;i<100;i++)for(let m=0;m<(i<40?1:4);m++){
- ice=make(i,m);let s=[ice.start,0,0],path=solve(s);
- if(path===null||path.length!==ice.par)throw Error("Par mismatch "+i+" "+m);
- for(let d of path)s=slide(s,+d);
- if(!won(s))throw Error("Unsolved "+i);
- checked++;
+// Run on the exact single-file game, including the embedded Godot charts and art.
+const fs=require("node:fs"), vm=require("node:vm"), assert=require("node:assert/strict");
+const {execFileSync}=require("node:child_process");
+if (!process.argv[2]) execFileSync("python3",["tools/build_web.py"],{stdio:"inherit"});
+const html=fs.readFileSync(process.argv[2]||"build/Floe Post.html","utf8");
+assert(Buffer.byteLength(html)<20_000_000);
+assert(!/<(?:script|link|img|audio)[^>]+(?:src|href)=/i.test(html),"External resource");
+const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>m[1]).join("\n");
+const noop=()=>{};
+const gfx=new Proxy({},{get:()=>noop});
+const handlers={};
+const on=(name,cb)=>{ handlers[name]=cb };
+const canvasMock={getContext:()=>gfx,addEventListener:on,style:{},
+  getBoundingClientRect:()=>({width:1280,height:720,left:12,top:8})};
+const old={best:[3,...Array(39).fill(0)],route:1,moves:"",daily:{"2020-01-03":9},coat:0};
+let stored=JSON.stringify(old);
+function boot(blocked=false) {
+  const ctx=vm.createContext({console,assert,handlers,
+    document:{querySelector:()=>canvasMock,addEventListener:on,getElementById:()=>({})},
+    Audio:class{play(){return Promise.resolve()} pause(){}},Image:class{complete=true;naturalWidth=16},
+    localStorage:{
+      getItem:()=>{if(blocked)throw Error("Private browser");return stored},
+      setItem:(k,v)=>{if(blocked)throw Error("Private browser");assert.equal(k,"floe-post-web");stored=v}
+    },
+    navigator:{},requestAnimationFrame:noop,performance:{now:()=>10}});
+  vm.runInContext(scripts,ctx);
+  return code=>vm.runInContext(code,ctx);
 }
-console.log(checked+" browser layouts solved at par");
-`,ctx);
+const helpers=`
+soundOn=false;
+function settle() {
+  for (let i=0;i<80 && anim;i++) advance(50);
+  assert(!anim,"Unsettled animation");
+}
+function hit(x,y,button=0) {
+  draw();
+  handlers.pointerdown({clientX:12+2*x,clientY:8+2*y,button});
+}
+function press(k) { handlers.keydown({key:k,preventDefault(){}}) }
+function playRoute() {
+  const path=solve(state);
+  assert.equal(path.length,ice.par,ice.name);
+  for (const d of path) {
+    press(d==="4"?" ":arrows[+d]);
+    settle();
+  }
+  draw();
+  assert.equal(page,"complete",ice.name);
+  assert.equal(moves,path);
+  return path;
+}
+`;
+const first=boot();
+first(helpers+`
+assert.equal(profile.best[0],3);
+assert.equal(profile.route,1);
+assert.equal(profile.wingRoute,0);
+assert.equal(profile.daily["2020-01-03"],9);
+assert.equal(charts.length,32);
+assert.equal(routes.length,100);
+assert(assets.wings && DATA.music.startsWith("data:audio/ogg"));
+hit(135,170);
+assert.equal(page,"brief");
+hit(217,277);
+assert.equal(page,"play");
+press(" "); assert.equal(moves,""); assert(message);
+hit(240,172);
+settle(); press("h");
+assert.equal(hint,SEND);
+hit(545,236);
+advance(70); draw();
+assert(anim.trip);
+hit(500,172,2);
+assert.equal(moves,"0"); assert(!anim);
+navigator.getGamepads=()=>[{buttons:[{pressed:true}],axes:[]}];
+gamepad(); settle();
+assert.equal(moves,"04");
+assert(state[2]!==0n);
+assert.equal(profile.wingMoves,"04");
+`);
+const run=boot();
+run(helpers+`
+press("Enter");
+assert.equal(page,"play"); assert.equal(moves,"04");
+assert(state[2]!==0n,"Resume a bridge");
+press("z"); press("z"); assert.deepEqual(state,initial());
+press("Escape"); choose(5); draw(); assert.equal(page,"how");
+press("Escape"); choose(3); draw(); assert.equal(page,"flights");
+press("e"); press("Enter"); assert.equal(page,"flights","Locked chapter opened");
+press("q"); press("Enter"); assert.equal(page,"brief");
+
+let sends=0, replaced=0;
+for (let n=0;n<32;n++) {
+  if (n%8===0) {
+    assert.equal(page,"brief"); draw(); press("Enter");
+  }
+  assert.equal(level,n); assert.equal(page,"play");
+  assert(ice.wings);
+  draw();
+  const path=playRoute();
+  let s=initial();
+  assert(path.includes("4"));
+  for (const d of path) {
+    const trace=[], after=slide(s,+d,trace);
+    assert.deepEqual(trace.at(-1),after);
+    if (d==="4") {
+      const trip=flight(s[3]);
+      sends++;
+      if (s[2]&~trip.mask) replaced++;
+      assert.equal(after[0],s[0]);
+      assert.equal(after[2],trip.mask);
+      assert.equal(after[1],s[1]|trip.bells);
+      assert.equal(after[3],0);
+    }
+    if (ice.sea[after[0]]) assert.equal(slide(after,SEND),after);
+    s=after;
+  }
+  const saved=JSON.stringify(profile);
+  press("ArrowUp"); press("Enter");
+  assert.equal(page,"replay");
+  let delivered=false;
+  for (let i=0;i<800 && replay;i++) {
+    advance(50);
+    if (i%23===0) draw();
+    if (replay && won(state)) delivered=true;
+  }
+  assert(delivered && page==="complete","Incomplete replay "+n);
+  assert.equal(JSON.stringify(profile),saved);
+  if (!n) { choose(3); advance(600); press("Escape"); assert(won(state) && !anim && !replay) }
+  press("Enter");
+  if (n%8===7) { assert.equal(page,"airletter"); draw(); press("Enter") }
+}
+assert.equal(page,"menu");
+assert.equal(sends,49); assert.equal(replaced,17);
+assert.equal(profile.route,1); assert.equal(profile.best[0],3);
+assert.equal(profile.daily["2020-01-03"],9);
+assert.equal(gold(),33);
+console.log("32 flights and replays, 49 launches, 17 bridge replacements, separate saves passed");
+
+choose(2); draw(); assert.equal(page,"map");
+press("ArrowLeft"); press("Enter");
+assert.equal(level,0);
+press("ArrowRight"); press("ArrowUp"); settle();
+assert.equal(moves,"03"); press("r");
+for (let n=0;n<40;n++) {
+  assert.equal(level,n); draw(); playRoute(); press("Enter");
+  if (n%10===9) { assert.equal(page,"postcard"); draw(); press("Enter") }
+}
+assert.equal(page,"menu"); assert.equal(gold(),72); assert.equal(outfits(),5);
+choose(3); assert(daily); draw(); playRoute(); assert(profile.daily[day]); press("Enter");
+assert.equal(page,"menu");
+for (let n=40;n<100;n++) for (let m=0;m<4;m++) {
+  ice=make(n,m);
+  let s=initial(), path=solve(s);
+  assert.equal(path.length,ice.par);
+  for (const d of path) s=slide(s,+d);
+  assert(won(s));
+}
+console.log("40 coast deliveries and 240 daily layouts passed");
+`);
+const privateWindow=boot(true);
+privateWindow(helpers+`
+assert(!persistent);
+press("Enter"); press("Enter");
+reduced=true;
+playRoute();
+assert.equal(profile.wingBest[0],3);
+assert(!persistent);
+console.log("Offline session with storage blocked passed");
+`);
+
+// Optional cross-check against the current Godot implementation. Compare both
+// the optimal route and every alternative action from each of its positions.
+if (process.env.GODOT) {
+  const log=execFileSync(process.env.GODOT,["--headless","--script","tests/web_reference.gd"],{encoding:"utf8"});
+  const line=log.split("\n").find(s=>s.startsWith("FLIGHT_REFERENCE "));
+  assert(line,"Missing Godot comparison data");
+  const reference=line.slice("FLIGHT_REFERENCE ".length);
+  run(`
+    let comparisons=0;
+    const unpack=s=>[s[0],s[1],String(s[2]),s[3]];
+    const reference=${reference};
+    assert.equal(reference.length,charts.length);
+    reference.forEach(([path,steps],n)=>{
+      ice=make(n,0,true);
+      let s=initial();
+      assert.equal(path,solve(s));
+      for (let j=0;j<steps.length;j++) {
+        const trip=flight(s[3]);
+        const choices=[0,1,2,3,4].map(d=>unpack(slide(s,d)));
+        assert.deepEqual([unpack(s),trip.paths,trip.clipped,trip.bells,String(trip.mask),choices],
+                         steps[j],ice.name+" move "+j);
+        s=slide(s,+path[j]);
+        comparisons+=choices.length;
+      }
+      assert(won(s));
+    });
+    console.log("Godot matched all flight previews and "+comparisons+" possible next actions");
+  `);
+}

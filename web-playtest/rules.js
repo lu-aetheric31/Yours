@@ -1,0 +1,132 @@
+"use strict";
+// Keep the Godot action order. State = tile, mail + bells, damage/bridge, recent strokes.
+const routes = DATA.routes, charts = DATA.charts, SEND = 4;
+const dirs = [1,0,-1,0], dys = [0,1,0,-1];
+const coasts = ["Driftwood Bay","Ember Inlet","Glass Strait","Starfall Sound"];
+let ice;
+
+function make(idx, mirror=0, wings=false) {
+  const [name,grid,par,slots=0] = (wings ? charts : routes)[idx];
+  let rows = grid.slice();
+  if (mirror & 1) rows.reverse();
+  if (mirror & 2) rows = rows.map(r => [...r].reverse().join(""));
+  const cells = rows.join(""), letters = {}, cracks = {}, tunnels = [], bells = {};
+  let count = 0;
+  [...cells].forEach((c,i) => {
+    if (c==="L") letters[i] = 1 << count++;
+    if (c==="X") cracks[i] = 1 << Object.keys(cracks).length;
+    if (c==="O") tunnels.push(i);
+  });
+  [...cells].forEach((c,i) => { if (c==="*") bells[i] = 1 << count++ });
+  // A chart can have more than 32 cells. Use a full-width bit per water tile.
+  const sea = [...cells].map((c,i) => "~*+".includes(c) ? 1n << BigInt(i) : 0n);
+  return {name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,
+    start:cells.indexOf("S"), post:cells.indexOf("M"), w:rows[0].length, h:rows.length,
+    all:(1<<count)-1, perches:["P","Q"].map(c=>cells.indexOf(c)).filter(i=>i>=0),
+    tapeMask:(1<<(6*slots))-1, flights:new Map(), solutions:new Map()};
+}
+
+function initial() { return [ice.start,0,ice.wings ? 0n : 0,0] }
+function won(s) { return s[0]===ice.post && s[1]===ice.all }
+function adjacent(p,d) {
+  const x=p%ice.w+dirs[d], y=Math.floor(p/ice.w)+dys[d];
+  return x<0 || x>=ice.w || y<0 || y>=ice.h ? -1 : x+y*ice.w;
+}
+
+// A stroke stores direction in two bits and length in four. Cache the complete
+// prediction so flight paths, bridge placement, replays and hints agree.
+function flight(tape) {
+  if (ice.flights.has(tape)) return ice.flights.get(tape);
+  const plan=[], paths=[], marks=[];
+  for (let n=tape; n; n>>=6) plan.unshift([n&3,(n&63)>>2]);
+  let mask=0n, bells=0, length=0, clipped=false;
+  ice.perches.forEach((start,k) => {
+    const path=[start], ends=[];
+    let p=start, turn=0;
+    strokes: for (const [dir,steps] of plan) {
+      const base=k===0 ? dir : 2-dir;
+      for (let i=0;i<steps;i++) {
+        p=adjacent(p,(base+turn)&3);
+        if (p<0) { clipped=true; break strokes }
+        path.push(p);
+        mask |= ice.sea[p];
+        bells |= ice.bells[p] || 0;
+        if (ice.cells[p]==="+") turn++;
+      }
+      ends.push(path.length-1);
+    }
+    length=Math.max(length,path.length-1);
+    paths.push(path);
+    marks.push(ends);
+  });
+  const trip={plan,paths,marks,mask,bells,length,clipped};
+  ice.flights.set(tape,trip);
+  return trip;
+}
+
+function reason([p,mail,bridge,tape]) {
+  if (!(tape >> (6*(ice.slots-1)))) return "Fill the flight plan by sliding.";
+  if (ice.sea[p]) return "Skate onto solid ice before sending.";
+  const trip=flight(tape);
+  if (!trip.length) return "The bird faces out to sea. Try another slide.";
+  if (bridge===trip.mask && (mail|trip.bells)===mail) return "That flight changes nothing. Try another slide.";
+  return "";
+}
+
+function slide(s,d,trace) {
+  let [p,mail,b,tape=0]=s;
+  if (d===SEND) {
+    if (!ice.wings || reason(s)) return s;
+    const trip=flight(tape), result=[p,mail|trip.bells,trip.mask,0];
+    if (trace) trace.push(result);
+    return result;
+  }
+  let distance=0;
+  while (true) {
+    const q=adjacent(p,d);
+    if (q<0 || ice.cells[q]==="#") break;
+    const c=ice.cells[q];
+    if (ice.wings) {
+      if (ice.sea[q] && !(b & ice.sea[q])) break;
+    } else {
+      if (c==="~" || (c==="X" && (b&ice.cracks[q]))) break;
+      b |= ice.cracks[p] || 0;
+    }
+    p=q;
+    distance++;
+    mail |= ice.letters[p] || 0;
+    if (trace) trace.push([p,mail,b,tape]);
+    if ("BMPQ".includes(c)) break;
+    if (c==="O") {
+      p=ice.tunnels[0]===p ? ice.tunnels[1] : ice.tunnels[0];
+      if (trace) trace.push([p,mail,b,tape]);
+      break;
+    }
+  }
+  if (p===s[0]) return s;
+  if (ice.wings) tape=((tape<<6)|(distance<<2)|d)&ice.tapeMask;
+  const result=[p,mail,b,tape];
+  if (trace) trace[trace.length-1]=result;
+  return result;
+}
+
+function solve(s) {
+  const key=s.join(",");
+  if (ice.solutions.has(key)) return ice.solutions.get(key);
+  const queue=[[s,""]], seen=new Set([key]);
+  for (let i=0; i<queue.length; i++) {
+    const [here,path]=queue[i];
+    if (won(here)) {
+      ice.solutions.set(key,path);
+      return path;
+    }
+    for (let d=0; d<(ice.wings?5:4); d++) {
+      const next=slide(here,d);
+      if (next===here) continue;
+      const k=next.join(",");
+      if (!seen.has(k)) { seen.add(k); queue.push([next,path+d]) }
+    }
+  }
+  ice.solutions.set(key,null);
+  return null;
+}

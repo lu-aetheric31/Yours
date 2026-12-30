@@ -1,0 +1,227 @@
+const C={night:"#101936",deep:"#182851",blue:"#305083",snow:"#fffbe9",cyan:"#96eeff",
+  gold:"#ffca58",sun:"#fff1ab",fade:"#9dbcdc",foam:"#7fffd2",violet:"#d6abff",
+  page:"#fff3cd",petrol:"#11616e",red:"#c94759"};
+function two(n) { return String(n).padStart(2,"0") }
+function star(x,y,r,col) { rect(x-r,y,2*r+1,1,col); rect(x,y-r,1,2*r+1,col) }
+function stripes(x,y,n,step) {
+  for (let i=0;i<n;i++) rect(x+i*step,y,step-4,3,i%2?C.red:C.petrol);
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function slab(x,y,w,h,c,r=3){rect(x+r,y,w-2*r,h,c);rect(x,y+r,w,h-2*r,c);rect(x+1,y+1,w-2,h-2,c)}
+function pic(name,x,y,s=1,flip=false){let im=assets[name];if(!im||!im.complete||!im.naturalWidth)return;ctx.save();ctx.translate(Math.round(x),Math.round(y));if(flip)ctx.scale(-1,1);ctx.drawImage(im,0,0,Math.round(im.width*s),Math.round(im.height*s));ctx.restore()}
+function tw(str,s=1){return (String(str).length*6-1)*s}
+function label(str,x,y,col=C.snow,s=1,align=0){str=String(str).toUpperCase();if(align)x-=tw(str,s)*(align===1 ? .5 : 1);for(let ch of str){let g=glyph[ch];if(g)for(let row=0;row<7;row++){let bits=parseInt(g.slice(row*2,row*2+2),16);for(let k=0;k<5;k++)if(bits&(16>>k))rect(x+k*s,y+row*s,s,s,col)}x+=6*s}}
+function button(id,text,x,y,w,h=25){let on=cursor===id && page!=="play";hits.push({id,x,y,w,h});slab(x,y+2,w,h,C.night);slab(x,y,w,h,on?C.gold:C.blue);label(text,x+w/2,y+(h-7)/2,on?C.night:C.snow,1,1)}
+function panel(x=110,y=36,w=420,h=288){rect(0,0,W,H,"#10193688");slab(x-3,y-3,w+6,h+8,C.night,6);slab(x,y,w,h,C.deep,5);rect(x+5,y,w-10,1,C.cyan)}
+function size() { return Math.min(42,Math.floor(240/ice.h)) }
+function center(i) {
+  const s=size();
+  return [(ice.wings?267:320)+(i%ice.w-(ice.w-1)/2)*s,172+(Math.floor(i/ice.w)-(ice.h-1)/2)*s];
+}
+function drawBoard(){
+ let s=size();
+ for(let i=0;i<ice.cells.length;i++){let c=ice.cells[i];if(ice.sea[i]||(c==="X"&&(state[2]&ice.cracks[i])))continue;
+ let [cx,cy]=center(i),x=cx-s/2,y=cy-s/2;
+ slab(x-1,y+4,s+2,s+6,C.night);slab(x,y+3,s,s+4,"#2174a0");rect(x+4,y+s,5,5,"#41bbd8")
+ let col=({X:"#66cada",O:"#cebcff",B:"#ffd997",M:state[1]===ice.all?"#aaf4c6":"#ddf6ef"})[c]||["#a2e8f6","#afeaf8","#abecfa"][(i*7+Math.floor(i/ice.w))%3];
+ slab(x,y,s,s,"#5ebdd7",2);slab(x+1,y,s-2,s-2,col,2);rect(x+3,y,s-6,2,"#e2feff");
+ for(let k=0;k<3;k++)rect(x+4+(i*31+k*11)%(s-13),y+5+(i*17+k*23)%(s-10),2+k*2,1,"#d4f6fc");
+ if(c==="#")pic("rock",cx-15,cy-11,1.25);
+ if(c==="L"&&!(state[1]&ice.letters[i]))pic("mail",cx-13,cy-10+Math.round(Math.sin(t*3+i)*1.6),1.5);
+ if(c==="M")pic("box",cx-12,cy-22,1.25);
+ if(c==="B"){for(let j=0;j<5;j++){rect(x+3,y+4+j*(s-8)/5,s-6,5,"#c3753c");rect(x+4,y+4+j*(s-8)/5,s-8,2,"#f7b85d")}}
+ if(c==="X"){ctx.strokeStyle=C.blue;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+6);ctx.lineTo(x+9,y+15);ctx.lineTo(x+14,y+12);ctx.lineTo(x+21,y+20);ctx.lineTo(x+s-1,y+s-4);ctx.stroke()}
+ if(c==="O"){for(let k=0;k<4;k++){let r=14-k*3;slab(cx-r,cy-r,r*2,r*2,["#8659dd","#f4caff","#6947b7","#47338e"][k])}label("*",cx,cy-4,C.snow,1,1)}
+ }
+ if (ice.wings) airLayer();
+ let [x,y]=center(state[0]);
+ if (anim && !anim.trip) {
+   const next=anim.trace[anim.at], [a,b]=center(next[0]);
+   let f=reduced?1:Math.min(1,anim.elapsed/anim.duration);
+   if (ice.cells[state[0]]==="O" && ice.cells[next[0]]==="O") f=f<.5?0:1;
+   x+=(a-x)*f; y+=(b-y)*f;
+ } else if (!reduced) y+=Math.round(Math.sin(t*3)*.75);
+ slab(x-12,y+9,24,5,"#539fc5");
+ pic("bird"+profile.coat,x-11,y-22);
+ if (!anim && hint>=0 && hint<4) arrow(x+dirs[hint]*24,y+dys[hint]*24,hint);
+ else if (!anim && ice.wings && level===0 && !replay && (moves===""||moves==="04"))
+   arrow(x+20+Math.sin(t*5)*2,y,0);
+ if (page==="play" || page==="replay") drawHUD();
+}
+
+function drawHUD() {
+  slab(10,8,302,30,"#101936eb");
+  label(daily?day:(ice.wings?DATA.regions:coasts)[chapter],22,12,C.cyan);
+  label((daily?"":two(level+1)+" ")+ice.name,22,21,C.snow,2);
+  slab(323,8,256,30,"#101936eb");
+  pic("mail",334,17);
+  const letters=Object.values(ice.letters);
+  label(letters.filter(bit=>state[1]&bit).length+"/"+letters.length,357,16,C.gold,2);
+  rect(400,14,1,18,C.blue);
+  label(ice.wings?"Moves":"Slides",409,20,C.snow);
+  label(moves.length,453,16,C.snow,moves.length<1000?2:1);
+  pic("stamp",502,17); label("Par",520,20,C.sun); label(ice.par,555,16,C.gold,2,1);
+  if (ice.wings) ticket();
+  if (replay) {
+    slab(116,314,408,34,C.night,4); glider(138,333);
+    label("Your delivery   /   Replay",161,328); button(0,"End replay",386,320,129);
+    return;
+  }
+  button(3,"II",585,8,44,30);
+  const notice=message && performance.now()<until;
+  const help=notice?message:ice.wings?wingTip():state[1]===ice.all?
+    "All letters aboard! Reach the mailbox.":"Collect every letter. Reach the red mailbox.";
+  slab(320-tw(help)/2-9,302,tw(help)+18,17,C.night);
+  label(help,320,307,notice||state[1]===ice.all?C.sun:C.snow,1,1);
+  slab(93,323,454,30,"#101936ea");
+  const keys=pad?["X","Back","Y","Start"]:["Z","R","H","Esc"];
+  ["Undo","Restart","Hint","Pause"].forEach((v,i)=>button(i+4,keys[i]+"  "+v,101+i*111,326,105,22));
+}
+
+const menuNames=["Paper wings","Coast route","Route book","Daily post","Settings","Field guide"];
+function menu() {
+  sprite(102,62,204,124,160,86);
+  star(54,49,4,C.snow); star(260,131,4,C.sun); star(271,117,2,C.snow);
+  pic("box",499,178,4);
+  pic("bird"+profile.coat,385,153+Math.round(Math.sin(t*2.65)*4),4);
+  for (let i=0;i<16;i++) {
+    const u=i/16;
+    rect(263+109*u,122-31*u+12*Math.sin(5*u+t*.7),3,2,C.sun);
+  }
+  glider(386,88+Math.sin(t*2)*5,0,3);
+  star(421,56+Math.cos(t*2)*3,3,C.sun);
+  menuNames.forEach((name,i)=>{
+    const active=i===cursor, x=62+(active?4:0), y=157+i*31;
+    hits.push({id:i,x:56,y:y-1,w:203,h:29});
+    slab(x-1,y-1,191,27,C.night);
+    if (active) slab(x,y,189,25,"#c86434");
+    slab(x,y,189,23,active?C.gold:C.deep);
+    if (!i) glider(x+18,y+12,0,.85);
+    else if (active) pic("mail",x+10,y+6);
+    else star(x+19,y+11,2,C.fade);
+    label(name,x+35,y+5,active?C.night:C.snow,2);
+  });
+  const desc=["Fold your slides into a bird","40 classic deliveries","Replay a coast route",
+    "One puzzle a day","Sound, motion and colors","Learn the ice"];
+  slab(290,324,325,24,"#101936ee");
+  label(desc[cursor],302,333,C.snow);
+  if (cursor<2) label(two(1+(cursor?profile.route:profile.wingRoute))+(cursor?" / 40":" / 32"),602,333,C.gold,1,2);
+}
+
+function bookView() {
+  const flying=page==="flights", per=flying?8:10, cols=per/2;
+  const records=flying?profile.wingBest:profile.best, book=flying?charts:routes;
+  panel(80,34,480,292);
+  label(flying?"Flight book   /   Paper wings":"Route book   /   Coast route",320,52,C.cyan,1,1);
+  label((flying?DATA.regions:coasts)[chapter],320,73,C.snow,2,1);
+  button(11,"<",108,67,33); button(12,">",499,67,33);
+  for (let i=0;i<4;i++) rect(296+i*14,99,9,3,i===chapter?C.gold:C.blue);
+  for (let j=0;j<per;j++) {
+    const n=chapter*per+j, x=107+j%cols*436/cols, y=114+Math.floor(j/cols)*56;
+    const w=436/cols-10, cx=x+w/2, locked=n>unlocked(records);
+    hits.push({id:j,x,y,w,h:45});
+    slab(x-2,y-2,w+4,50,cursor===j?C.gold:C.night,4);
+    slab(x,y,w,45,locked?C.deep:C.blue);
+    label(two(n+1),cx,y+8,locked?C.fade:C.snow,2,1);
+    if (locked || !records[n]) label(locked?"Sealed":"Next",cx,y+29,locked?C.fade:C.foam,1,1);
+    else if (records[n]<=book[n][2]) pic("stamp",cx-6,y+26);
+    else pic("mail",cx-8,y+27);
+  }
+  if (cursor<per) {
+    const n=chapter*per+cursor;
+    let line=book[n][0]+"  /  Par "+book[n][2]+(records[n]?"  /  Best "+records[n]:"");
+    if (n>unlocked(records)) line="Complete "+(flying?"flight ":"route ")+two(n)+" to open this letter.";
+    label(line,320,231,C.sun,1,1);
+  }
+  button(10,"Main menu",108,259,144);
+  pic("stamp",393,265); label(two(stamps(records,book))+" / "+records.length,420,268,C.gold);
+  label((pad?"LB / RB":"Q / E")+"  Change region",320,300,C.fade,1,1);
+}
+
+function receipt() {
+  const best=daily?profile.daily[day]:(ice.wings?profile.wingBest:profile.best)[level];
+  const last=!daily && (level+1)%(ice.wings?8:10)===0;
+  panel(155,54,330,ice.wings?265:237);
+  if (ice.wings) glider(320,103,0,2.4);
+  else pic("stamp",300,78,3);
+  label(moves.length<=ice.par?"Gold stamp!":"Delivered!",320,137,C.gold,2,1);
+  label((ice.wings?"Moves ":"Slides ")+moves.length+"   /   Par "+ice.par+"   /   Best "+best,320,166,C.snow,1,1);
+  const n=moves.split("4").length-1;
+  if (newOutfit) label("New color in Settings!",320,184,C.sun,1,1);
+  else if (ice.wings) label((moves.length-n)+" slides   /   "+n+" flight"+(n===1?"":"s"),320,184,C.sun,1,1);
+  button(0,last?"Read reply":daily?"Main menu":ice.wings?"Next flight":"Next route",189,207,262,27);
+  button(1,"Retry",189,246,daily?262:123);
+  if (!daily) button(2,ice.wings?"Flight book":"Route book",324,246,127);
+  if (ice.wings) button(3,"Watch replay",189,280,262,24);
+}
+
+function guide() {
+  const flying=page==="how";
+  panel(83,22,474,313);
+  label(flying?"Flight school":"Field guide",320,45,C.snow,2,1);
+  const tips=flying?[
+    ["Record","The plan keeps your most recent slides."],
+    ["Send",pad?"A or tap Send. Start from solid ice.":"Space or tap Send. Start from solid ice."],
+    ["Perches","Birds start here. Perches stop your slide."],
+    ["Dots","Flight preview. Birds stop at the chart edge."],
+    ["Paper","Each bridge replaces the last. Look for X."],
+    ["Bells","Fly over each bell. It stays rung."],
+    ["Wind","Pinwheels turn the remaining path clockwise."],
+    ["Twins","Purple swaps east and west. Both fly at once."],
+    ["Gold","Each slide and each send counts as one move."]]:[
+    ["Skate","Arrows, WASD, a controller or tap to move."],
+    ["Letters","Collect them all. Reach the red mailbox."],
+    ["Wings","Slides give your bird flight instructions."],
+    ["Send","Space or tap Send. Pause for flight rules."],
+    ["Docks","Wooden planks stop you mid-slide."],
+    ["Cracks","Cracked ice breaks when you leave it."],
+    ["Stars","Enter one to land on its twin."],
+    ["Stamps","Match par to earn a gold stamp."],
+    ["Tools","Z undo   H hint   R restart   Esc pause"]];
+  tips.forEach(([key,line],i)=>{
+    const y=78+i*23;
+    if (!(i%2)) slab(100,y-6,440,19,C.night);
+    label(key,111,y,C.foam); label(line,188,y);
+  });
+  button(0,"Back",235,295,170);
+}
+function draw() {
+  ctx.imageSmoothingEnabled=false; rect(0,0,W,H,C.night);
+  const title=page==="menu" || page==="guide" || (page==="settings" && from==="menu");
+  pic("coast"+(title?4:chapter),0,0);
+  for (let i=0;i<65;i++) {
+    const x=(i*269+t*(8+i%8))%640, y=(i*61+t*(9+i%5*2))%360;
+    rect(x,y,1+(i%7===0?1:0),1,"#ffffff88");
+  }
+  hits=[];
+  if (["play","replay","pause","complete","how"].includes(page) || (page==="settings" && !title)) drawBoard();
+  switch (page) {
+    case "menu": menu(); break;
+    case "brief": briefing(); break;
+    case "flights": case "map": bookView(); break;
+    case "airletter": case "postcard": reply(); break;
+    case "complete": receipt(); break;
+    case "guide": case "how": guide(); break;
+    case "pause": {
+      panel(191,48,258,264);
+      label(ice.wings?"Paper wings":"Paused",320,73,C.snow,2,1);
+      const rows=["Resume","Restart","Settings",ice.wings?"Flight book":"Route book","Main menu"];
+      if (ice.wings) rows.push("How to fly");
+      rows.forEach((v,i)=>button(i,v,219,106+i*32,202));
+      break;
+    }
+    case "settings": {
+      panel(133,30,374,300);
+      label("Settings",320,51,C.snow,2,1);
+      const rows=["Music "+(musicOn?"On":"Off"),"Effects "+(soundOn?"On":"Off"),
+        "Motion "+(reduced?"Reduced":"Normal"),"Hat "+(profile.coat+1)+" / "+outfits(),"Back"];
+      rows.forEach((v,i)=>button(i,v,200,91+i*38,240));
+      label(outfits()<5?"New color at "+[3,10,20,40][outfits()-1]+" gold stamps":"All colors unlocked",320,289,C.fade,1,1);
+      break;
+    }
+  }
+  if (!persistent && page==="menu") {
+    rect(0,344,W,16,C.night);
+    label("Browser saving unavailable. Progress lasts this session.",320,348,C.gold,1,1);
+  }
+}

@@ -73,4 +73,10 @@ Godot is distributed under the [MIT license](https://godotengine.org/license/). 
 
 ## Browser playtest
 
-The lightweight browser playtest covers Coast Route and Daily Post. Paper Wings is in the Godot game. Run `python3 tools/build_web.py` to create the self-contained HTML game and browser ZIP in `build/`. Open the HTML file in a modern browser. Run `node tests/web.cjs` to verify all browser layouts at par. Browser saves use local storage when available.
+Godot remains the main game. The browser edition is a small, offline copy for playtesting. It includes the 32 Paper Wings flights, all 40 Coast Route deliveries and Daily Post. It reads the charts, chapter introductions and letters from the Godot project at build time and uses a separate Canvas renderer.
+
+Run `python3 tools/build_web.py` to create `build/Floe-Post-Browser-Playtest.zip`. Share that ZIP. Players extract it and open `Floe Post.html` in a current browser. The HTML contains all art, game data and music. No server or installation is needed. The build checks that both the compressed and extracted files fit under 20 MB.
+
+Choose **Paper Wings**, then **Take Flight**. Skate with the arrow keys and press Space or click Send to launch the bird. The browser stores progress in a separate profile when local storage is available. Keeping the same browser and file location helps preserve progress across playtest updates.
+
+Run `node tests/web.cjs` to build and test the HTML, or pass the path to an extracted HTML file to test it directly. Set `GODOT` to the Godot executable to also compare all flight previews and possible moves along the shortest routes against the main game. To refresh the paper bird and bridge sprites, run `"$GODOT" --script tools/web_wings.gd` in a graphical session before rebuilding the HTML.

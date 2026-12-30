@@ -1,51 +1,112 @@
-"""Build an offline, single-file playtest using only Python's standard library."""
+"""Package the main Godot game's charts and art in an offline HTML playtest."""
 import base64
 import json
 from pathlib import Path
+import re
 import zipfile
-root=Path(__file__).resolve().parents[1]
-web=root/'web-playtest'
-def uri(path,mime):
-    return 'data:'+mime+';base64,'+base64.b64encode(path.read_bytes()).decode()
-routes=[json.loads(s.strip().rstrip(',')) for s in (root/'game/routes.gd').read_text().splitlines() if s.startswith('\t[')]
-data={'routes':routes,'glyphs':json.loads((web/'glyphs.json').read_text()),
-      'images':{p.stem:uri(p,'image/png') for p in web.glob('*.png')},
-      'music':uri(root/'art/winter.ogg','audio/ogg')}
-html='''<!doctype html><html lang="en"><head><meta charset="utf-8">
+
+root = Path(__file__).resolve().parents[1]
+web = root / "web-playtest"
+out = root / "build"
+limit = 20_000_000
+
+
+def uri(path, mime):
+    return "data:" + mime + ";base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def gd_array(file, name, count):
+    """Only read the JSON-compatible literals used by the game, never run code."""
+    source = (root / "game" / file).read_text(encoding="utf8")
+    match = re.search(r"(?m)^\s*(?:const|var)\s+" + name + r"\s*=\s*(?=\[)", source)
+    if not match:
+        raise ValueError(f"Missing {file} array {name}")
+    literal = re.sub(r",\s*\]", "]", source[match.end():])
+    value, _ = json.JSONDecoder().raw_decode(literal)
+    if len(value) != count:
+        raise ValueError(f"Expected {count} items in {file} {name}")
+    return value
+
+
+data = {
+    "routes": gd_array("routes.gd", "BOOK", 100),
+    "charts": gd_array("airmail.gd", "CHARTS", 32),
+    "regions": gd_array("wings.gd", "REGIONS", 4),
+    "titles": gd_array("air_view.gd", "titles", 4),
+    "briefings": gd_array("air_view.gd", "lines", 4),
+    "replies": gd_array("air_view.gd", "mail", 4),
+    "cards": gd_array("view.gd", "CARDS", 4),
+    "glyphs": json.loads((web / "glyphs.json").read_text()),
+    "images": {p.stem: uri(p, "image/png") for p in sorted(web.glob("*.png"))},
+    "music": uri(root / "art/winter.ogg", "audio/ogg"),
+}
+script = "\n".join((web / name).read_text(encoding="utf8") for name in
+                   ["rules.js", "game.js", "flight.js", "view.js", "input.js"])
+html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Floe Post — Browser Playtest</title>
+<meta name="color-scheme" content="dark">
+<title>Floe Post — Paper Wings Playtest</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif;display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center}
-main{width:min(100vw,calc((100vh - 76px)*16/9),1200px);text-align:center}canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;touch-action:manipulation}
-p{margin:10px;padding:0 12px}button{background:#305083;color:#fffbe9;border:0;padding:10px 16px;border-radius:6px;cursor:pointer}
-</style></head><body><main><canvas width="640" height="360" aria-label="Floe Post puzzle game"></canvas>
-<p>Arrow keys / WASD to move · Z undo · H hint · R restart · Esc pause</p>
-<p>Click the game to enable sound. <button id="fs">Fullscreen</button></p></main>
-<script>const DATA='''+json.dumps(data,separators=(',',':'))+''';</script><script>'''+(web/'game.js').read_text()+'''
-document.getElementById("fs").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.querySelector("main").requestFullscreen?.()};</script></body></html>'''
-out=root/'build';out.mkdir(exist_ok=True)
-(out/'Floe Post.html').write_text(html)
-guide="""FLOE POST — Browser Playtest
+*{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
+main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
+canvas{width:min(100vw,calc((100vh - 98px)*16/9),1280px);display:block;aspect-ratio:16/9;image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none}
+p{margin:8px 0 0;text-align:center;padding:0 12px}button{background:#305083;color:#fffbe9;border:0;padding:9px 14px;border-radius:6px;cursor:pointer}
+canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936}
+@media(max-height:535px){canvas{width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh)}p{display:none}}
+@media(max-width:640px) and (orientation:portrait){main:after{content:'Turn your screen sideways for a larger board.';margin-top:12px;color:#ffca58}}
+</style></head><body><main>
+<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird.">Enable JavaScript to play.</canvas>
+<p>Arrows / WASD to skate · Space to send · Z undo · H hint · R restart · Esc pause</p>
+<p>Click or tap to play with sound. <button id="fs">Fullscreen</button></p></main>
+<script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
+</script><script>""" + script + """</script></body></html>"""
 
-Extract the ZIP and double-click Floe Post.html. Use a modern browser
-such as Chrome, Edge, Firefox or Safari. No installation or internet
-connection is needed. Click the game to enable audio.
+guide = """FLOE POST    /    PAPER WINGS    /    BROWSER PLAYTEST 1.1
 
-Arrows / WASD / gamepad to move. Enter / A to select.
-Z undo, H hint, R restart, Escape pause. Click toward a destination
-or use the on-screen controls. Right-click to undo.
+Extract both files, then double-click Floe Post.html in the extracted
+folder. Open it in a current browser, outside the email or ZIP preview.
+No installation, login or internet connection is needed.
 
-Collect every letter and reach the red mailbox. Gold stamps unlock hats.
-Progress is saved in this browser when local storage is available.
-Browser privacy settings may prevent saving local files. Keep the HTML
-file in the same location to retain its browser profile.
+Choose Paper Wings, then Take Flight. Slide right to pick up the letter.
+Press Space or click Send. The bird copies your slide from its own perch
+and lays a bridge of envelopes. Slide right again to deliver the mail.
 
-Please report your browser and OS, route number, and steps to reproduce
-any bugs or confusing moments. Windows/Linux/macOS desktop builds are
-available separately. This browser edition uses the same 40 campaign
-routes and daily route book.
+Your last one, two or three slides make a flight plan. Each new flight
+replaces the old bridge. Red crosses mark tiles you will lose. Fly over
+bells, follow the pinwheels and guide the mirrored birds. Pause for
+How to Fly or the Flight Book. Watch Replay shows your last delivery.
+
+Arrows / WASD / D-pad / left stick     Skate or navigate
+Space / Enter / controller A           Confirm or send from solid ice
+Z / Backspace / controller X           Undo a move or a flight
+H / controller Y                       Hint
+R / controller Back                    Restart
+Esc / controller B or Start            Pause or go back
+Q / E or shoulder buttons              Change region in either book
+
+Click or tap toward a destination to skate. Right-click to undo.
+Use the on-screen buttons for controls. Turn phones sideways to play.
+
+The 32 Paper Wings flights and 40 Coast Route deliveries have separate
+progress. Daily Post is also available. Saves stay in this browser when
+local storage is available. Keep the file in the same place and use the
+same browser. Private windows and some browsers can limit local saves.
+The main Godot game has its own saves.
+
+Please report your device, browser, flight or route number and what
+happened. Which moment made the bird's flight path click for you?
 """
-with zipfile.ZipFile(out/'Floe-Post-Browser-Playtest.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-    z.write(out/'Floe Post.html','Floe Post.html')
-    z.writestr('START HERE.txt',guide)
-print('HTML',len(html.encode()),'ZIP',(out/'Floe-Post-Browser-Playtest.zip').stat().st_size)
+
+out.mkdir(exist_ok=True)
+folder = out / "Floe-Post-Browser-Playtest"
+folder.mkdir(exist_ok=True)
+files = {"Floe Post.html": html.encode("utf8"), "START HERE.txt": guide.encode("utf8")}
+archive = folder.with_suffix(".zip")
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for name, content in files.items():
+        (folder / name).write_bytes(content)
+        z.writestr(name, content)
+(out / "Floe Post.html").write_bytes(files["Floe Post.html"])
+if max(archive.stat().st_size, sum(map(len, files.values()))) >= limit:
+    raise SystemExit("Browser playtest exceeded the 20 MB limit")
+print("HTML", len(files["Floe Post.html"]), "ZIP", archive.stat().st_size)
