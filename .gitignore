@@ -1,0 +1,6 @@
+.godot/
+.DS_Store
+.source-sound/
+build/
+*.log
+*.tmp
