@@ -36,6 +36,9 @@ var plates={}
 func drift_mode():
 	return wing_mode and chapter>=6
 
+func carbon():
+	return wing_mode and chapter>=8
+
 func night_shift():
 	return wing_mode and chapter in [4,5]
 
@@ -43,9 +46,11 @@ func chart_start():
 	return Wings.chapter_start(chapter*8) if wing_mode else 0
 
 func chart_menu():
+	if carbon(): return 9
 	return 8 if drift_mode() else (7 if night_shift() else 6)
 
 func flight_name():
+	if carbon(): return "Carbon Copy"
 	if drift_mode(): return "Stamp Drift"
 	return "Night shift" if night_shift() else "Paper wings"
 
@@ -342,7 +347,7 @@ func letterhead(title,subtitle):
 	label(title,320,79,NIGHT,2,1)
 
 func briefing(t):
-	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks"]
+	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks","One stamp, two prints","Orchid ink"]
 	var lines=[
 		["Slide to record a direction and distance.","Send the bird from its green perch. It copies","your slides, folding water into a paper bridge.","Skate over the bridge and deliver the mail."],
 		["Nell can't see the post through the fog.","Fly over each gold bell to ring it.","A bell stays rung even if its bridge is gone.","Collect all the letters and reach the mailbox."],
@@ -351,10 +356,18 @@ func briefing(t):
 		["The fishing boats have lost the shore.","Skate a path, then send your paper bird.","Fly over a lit lamp to take a spark.","Carry it to a dark one to light the way."],
 		["The purple bird mirrors east and west.","Each bird can carry one spark at a time.","A lamp you light becomes a new source","on your next flight. Bring the fleet home."],
 		["Skate off a whale stamp to peel it up.","Press Space or A, then choose a direction","to unroll your stamps across open water.","Cross the strip to collect the stamps again."],
-		["A brass post keeps the stamp you put on it.","Cover every post and deliver the letters.","Skating onto a covered post stops you.","Save enough stamps to make it back."]
+		["A brass post keeps the stamp you put on it.","Cover every post and deliver the letters.","Skating onto a covered post stops you.","Save enough stamps to make it back."],
+		["Skate off a whale stamp to collect it.","Press Space or A, then pick a direction.","Aim for a diamond to print on BOTH diamonds.","Skate off both to get your stamp back."],
+		["The print shop has a second ink.","Diamonds print diamonds. Flowers print flowers.","Each pair borrows one stamp until you leave","both prints. Try printing two pairs at once."]
 	]
 	letterhead(titles[chapter],flight_name()+"   /   %02d   %s"%[chapter-chart_start()/8+1,Wings.REGIONS[chapter]])
-	if drift_mode():
+	if carbon():
+		postage(Vector2(214,137),.95,-.12)
+		arrow(Vector2(257,137),0)
+		for i in 2:
+			ink_pad(Vector2(306+85*i,137+sin(t*2+i)*2),chapter==9,1,1.05,(i-.5)*.2)
+		label("+",348,130,PETROL,2,1)
+	elif drift_mode():
 		for i in 3: postage(Vector2(265+i*55,137),1.05,sin(t*2+i)*.09)
 		if chapter==7: tack(Vector2(375,137),true)
 		arrow(Vector2(217,137),0)
@@ -375,7 +388,7 @@ func briefing(t):
 
 func instructions():
 	panel(83,22,474,313)
-	title_text("Stamp drift" if drift_mode() else "Flight school",320,45,SNOW,2,1)
+	title_text(flight_name() if drift_mode() else "Flight school",320,45,SNOW,2,1)
 	var tips=[
 		["Record","The plan keeps your most recent slides."],
 		["Send","A or click Send. Start from solid ice." if pad else "Space or click Send. Start from solid ice."],
@@ -386,7 +399,18 @@ func instructions():
 		["Wind","Pinwheels turn the remaining path clockwise."],
 		["Twins","Purple swaps east and west. Both fly at once."],
 		["Gold","Each slide and each send counts as one move."]]
-	if drift_mode():
+	if carbon():
+		tips=[
+			["Peel","Leave a whale stamp to add it to your roll."],
+			["Unroll","Space or A then a direction, or tap an arrow."],
+			["Print","One stamp covers both matching pads."],
+			["Pairs","Flowers and diamonds use separate stamps."],
+			["Cross","A white stamp border means you can skate."],
+			["Slash","This pad waits for its twin to peel."],
+			["Refund","Leave both prints to get the stamp back."],
+			["Posts","Brass posts keep a stamp and stop you."],
+			["Turns","You can unroll again from a stamp."]]
+	elif drift_mode():
 		tips=[
 			["Peel","Leave a whale stamp to add it to your roll."],
 			["Aim","Space or A, then point toward open water."],
@@ -436,7 +460,8 @@ func flights():
 		if book.wing_best[idx]: line+="  /  Best "+str(book.wing_best[idx])
 		if idx>book.wing_unlocked(chart_start()): line="Finish route %02d to open this letter."%(idx-offset)
 		label(line,320,231,SUN,1,1)
-	option(8,"Main menu",108,259,144)
+	option(8,"Main menu",108,259,124)
+	if book.wing_best[chapter*8+7]: option(11,"Read reply",242,259,124)
 	blit(sprites.stamp,393,265)
 	label("%02d / %02d"%[book.wing_gold(chart_start()),count*8],420,268,GOLD)
 	label(("LB / RB" if pad else "Q / E")+"  Change coast",320,300,PALE,1,1)
@@ -444,7 +469,10 @@ func flights():
 func wing_receipt():
 	panel(155,54,330,265)
 	var perfect=inputs.length()<=ice.par
-	if drift_mode(): postage(Vector2(320,99),1.45,-.12)
+	if carbon():
+		ink_pad(Vector2(301,99),chapter==9,1,1.15,-.14)
+		ink_pad(Vector2(339,99),chapter==9,1,1.15,.14)
+	elif drift_mode(): postage(Vector2(320,99),1.45,-.12)
 	else: glider(Vector2(320,103),2.4,clock if not book.prefs[3] else 0)
 	title_text("Gold stamp!" if perfect else "Delivered!",320,137,GOLD if perfect else SNOW,2,1)
 	label("Moves %d   /   Par %d   /   Best %d"%[inputs.length(),ice.par,book.wing_best[number]],320,166,PALE,1,1)
@@ -466,9 +494,12 @@ func wing_letter():
 		["At the rail","I watched the lights come on one by one.","The crew cheered at the fourth. I asked","why that one. They said it was the first","light they could see from home.","Bo"],
 		["The long table","We counted every boat into the harbour.","Then a paper bird landed in the butter.","We made room for one more. Hurry home","before it tries to fold the pancakes.","Kit and the night crew"],
 		["Small migration","I drew a whale on each stamp so the mail","could swim. This morning I saw a whole","pod of them coming up the harbour wall","on the heels of a very small penguin.","Pip, the printmaker"],
-		["Places to stay","I found the whales you left on the posts.","I marked each one on my chart. Now when","the fog comes in, I can steer home by","following the little red whales.","Bo, aboard the Petrel"]
+		["Places to stay","I found the whales you left on the posts.","I marked each one on my chart. Now when","the fog comes in, I can steer home by","following the little red whales.","Bo, aboard the Petrel"],
+		["The spare invitation","I printed one invitation to supper.","The second appeared in my sister's kitchen","across the bay. We both went to set the","table and met halfway with the same soup.","Pip, the printmaker"],
+		["Pressed flowers","My sister sent a flower through the press.","I left mine on the sill all winter.","This morning she picked hers up, and mine","came loose. Is that how spring starts?","Pip, with ink on both flippers"]
 	][chapter]
 	letterhead(mail[0],"Reply from "+Wings.REGIONS[chapter])
 	for i in 4: label(mail[i+1],320,127+21*i,DEEP,1,1,2)
 	label("- "+mail[5],487,222,PETROL,1,2,2)
-	option(0,"Journey complete" if number==Wings.last_chart(chart_start()) else "Next coast",225,267,190,28)
+	var action="Journey complete" if number==Wings.last_chart(chart_start()) else "Next coast"
+	option(0,"Back to book" if page=="reread" else action,225,267,190,28)

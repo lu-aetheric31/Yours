@@ -30,11 +30,11 @@ def gd_array(file, name, count):
 
 data = {
     "routes": gd_array("routes.gd", "BOOK", 100),
-    "charts": gd_array("airmail.gd", "CHARTS", 64),
-    "regions": gd_array("wings.gd", "REGIONS", 8),
-    "titles": gd_array("air_view.gd", "titles", 8),
-    "briefings": gd_array("air_view.gd", "lines", 8),
-    "replies": gd_array("air_view.gd", "mail", 8),
+    "charts": gd_array("airmail.gd", "CHARTS", 80),
+    "regions": gd_array("wings.gd", "REGIONS", 10),
+    "titles": gd_array("air_view.gd", "titles", 10),
+    "briefings": gd_array("air_view.gd", "lines", 10),
+    "replies": gd_array("air_view.gd", "mail", 10),
     "cards": gd_array("view.gd", "CARDS", 4),
     "glyphs": json.loads((web / "glyphs.json").read_text()),
     "images": {p.stem: uri(p, "image/png") for p in sorted(web.glob("*.png"))},
@@ -45,7 +45,7 @@ script = "\n".join((web / name).read_text(encoding="utf8") for name in
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Stamp Drift Playtest</title>
+<title>Floe Post — Carbon Copy Playtest</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -61,11 +61,20 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    STAMP DRIFT    /    BROWSER PLAYTEST 1.3
+guide = """FLOE POST    /    CARBON COPY    /    BROWSER PLAYTEST 1.4
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
+
+Choose Carbon Copy and Start Route. Skate right to pick up the whale
+stamp. Press Space or controller A, then right to print on BOTH diamond
+pads. Skate right again to deliver your letter. You can also tap a lit
+arrow on the ticket. A white border marks a solid print.
+
+Your stamp returns when you skate off both prints. A slash means the
+other print still holds your stamp. In Orchid Sound, flowers and
+diamonds work separately. Try printing both pairs in a single move.
 
 Choose Stamp Drift, then Start Route. Slide right to peel the whale stamp
 into your roll. Press Space, then right to unroll it across the gap.
@@ -101,14 +110,14 @@ Q / E or shoulder buttons              Change region in a book
 Click or tap toward a destination to skate. Right-click to undo.
 Use the on-screen buttons for controls. Turn phones sideways to play.
 
-All four campaigns save separately. There are 104 deliveries, plus
+All five campaigns save separately. There are 120 deliveries, plus
 Daily Post. Saves stay in this browser when
 local storage is available. Keep the file in the same place and use the
 same browser. Private windows and some browsers can limit local saves.
 The main Godot game has its own saves.
 
 Please report your device, browser, flight or route number and what
-happened. Where did you first try turning a stamp trail at sea?
+happened. When did you first notice how to get your stamp back?
 """
 
 out.mkdir(exist_ok=True)

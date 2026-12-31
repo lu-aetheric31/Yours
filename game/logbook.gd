@@ -8,6 +8,8 @@ var route=0
 var path=""
 var daily={}
 const Wings=preload("res://game/wings.gd")
+var copy_route=Wings.COPY_START
+var copy_path=""
 var drift_route=Wings.DRIFT_START
 var drift_path=""
 var night_route=Wings.NIGHT_START
@@ -35,6 +37,8 @@ func _init(test=false, location="user://post.cfg"):
 	wing_route=clampi(int(data.get_value("wings","route",0)),0,wing_unlocked())
 	wing_path=str(data.get_value("wings","moves","")).left(4096)
 	night_route=clampi(int(data.get_value("night","route",Wings.NIGHT_START)),Wings.NIGHT_START,wing_unlocked(Wings.NIGHT_START))
+	copy_route=clampi(int(data.get_value("copy","route",Wings.COPY_START)),Wings.COPY_START,wing_unlocked(Wings.COPY_START))
+	copy_path=str(data.get_value("copy","moves","")).left(4096)
 	drift_route=clampi(int(data.get_value("drift","route",Wings.DRIFT_START)),Wings.DRIFT_START,wing_unlocked(Wings.DRIFT_START))
 	drift_path=str(data.get_value("drift","moves","")).left(4096)
 	night_path=str(data.get_value("night","moves","")).left(4096)
@@ -58,17 +62,22 @@ func wing_gold(start=0):
 	return count
 
 func chart_route(start):
+	if start==Wings.COPY_START: return copy_route
 	if start==Wings.DRIFT_START: return drift_route
 	if start==Wings.NIGHT_START: return night_route
 	return wing_route
 
 func chart_path(start):
+	if start==Wings.COPY_START: return copy_path
 	if start==Wings.DRIFT_START: return drift_path
 	if start==Wings.NIGHT_START: return night_path
 	return wing_path
 
 func record_chart(idx,input_path):
-	if idx>=Wings.DRIFT_START:
+	if idx>=Wings.COPY_START:
+		copy_route=idx
+		copy_path=input_path
+	elif idx>=Wings.DRIFT_START:
 		drift_route=idx
 		drift_path=input_path
 	elif idx>=Wings.NIGHT_START:
@@ -89,12 +98,14 @@ func gold():
 	return count
 
 func unlocked_coats():
-	var n=gold()+wing_gold()+wing_gold(Wings.NIGHT_START)+wing_gold(Wings.DRIFT_START)
+	var n=gold()+wing_gold()+wing_gold(Wings.NIGHT_START)+wing_gold(Wings.DRIFT_START)+wing_gold(Wings.COPY_START)
 	return int(n>=3)+int(n>=10)+int(n>=20)+int(n>=40)
 
 func save():
 	if read_only: return
 	for i in wing_best.size(): data.set_value("wings",str(i),wing_best[i])
+	data.set_value("copy","route",copy_route)
+	data.set_value("copy","moves",copy_path)
 	data.set_value("drift","route",drift_route)
 	data.set_value("drift","moves",drift_path)
 	data.set_value("night","route",night_route)

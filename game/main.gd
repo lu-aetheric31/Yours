@@ -32,7 +32,7 @@ func _ready():
 # Also works in an exported build, where external test scripts are unavailable.
 func check_delivery():
 	await get_tree().create_timer(.35).timeout
-	for mode in [6,7,8]:
+	for mode in [6,7,8,9]:
 		choose(mode)
 		choose(0)
 		for dir in [0,4,0]:
@@ -46,7 +46,7 @@ func check_delivery():
 		await get_tree().create_timer(.3).timeout
 		choose(2)
 		escape()
-	print("Floe Post delivery check passed for Paper Wings, Night Shift and Stamp Drift")
+	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift and Carbon Copy")
 	choose(5)
 
 func configure():
@@ -319,13 +319,19 @@ func arrive():
 	var old=state
 	state=trail.pop_front()
 	if drift_mode() and heading>=4:
-		var cell=ice.bits.find(old.z ^ state.z)
+		var cell=ice.print_origin(old,state,heading-4)
+		if ice.partners.has(cell):
+			burst(center(ice.partners[cell]),CYAN,16)
+			sound.play("print")
 		var fixed=ice.cells[cell]=="A"
 		burst(center(cell),GOLD if fixed else FOAM,12)
 		sound.play("chime" if fixed else "stamp",1.1)
 	elif drift_mode() and old.z!=state.z:
 		burst(center(old.x),GOLD,7)
-		sound.play("peel",.9+.12*ice.roll(state))
+		if ice.roll(old)==ice.roll(state):
+			burst(center(ice.partners[old.x]),SUN,8)
+			sound.play("tick",.8)
+		else: sound.play("peel",.9+.12*ice.roll(state))
 	elif wing_mode and heading==4:
 		for i in ice.bells:
 			if (old.y ^ state.y) & ice.bells[i]: burst(center(i),GOLD,14)
@@ -390,6 +396,7 @@ func choose(id):
 				6: open_wings(book.wing_route,true)
 				7: open_wings(book.night_route,true)
 				8: open_wings(book.drift_route,true)
+				9: open_wings(book.copy_route,true)
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
@@ -398,6 +405,8 @@ func choose(id):
 			elif id in [9,10]:
 				flight_page(1 if id==10 else -1)
 				cursor=0
+			elif id==11:
+				if book.wing_best[chapter*8+7]: go("reread")
 			elif chapter*8+id<=book.wing_unlocked(chart_start()):
 				var idx=chapter*8+id
 				open_wings(idx,idx==book.chart_route(chart_start()))
@@ -405,6 +414,7 @@ func choose(id):
 		"how":
 			go("pause",5)
 		"replay": end_replay()
+		"reread": go("flights",11)
 		"airletter":
 			if number==Wings.last_chart(chart_start()): go("menu",chart_menu())
 			else: open_wings(number+1)
@@ -500,9 +510,15 @@ func direction(d):
 	else:
 		var diff=1 if d<=1 else -1
 		if page=="settings" and d%2==0: adjust(cursor,diff)
+		elif page=="menu":
+			var order=[6,7,8,9,0,2,1,3,4,5]
+			var j=order.find(cursor)
+			if j>=6 and d%2==0: cursor=order[j^1]
+			elif j>=6 and d%2: cursor=order[clampi(j+diff*2,5,10)%10]
+			else: cursor=order[posmod(j+diff,10)]
 		elif page=="flights":
 			if d%2:
-				if cursor==8: cursor=0 if d==1 else 4
+				if cursor>=8: cursor=0 if d==1 else 4
 				elif (cursor<4)==(d==1): cursor+=diff*4
 				else: cursor=8
 			elif cursor<8:
@@ -513,6 +529,7 @@ func direction(d):
 					flight_page(1)
 					cursor-=3
 				else: cursor+=diff
+			elif book.wing_best[chapter*8+7]: cursor=11 if cursor==8 else 8
 		elif page=="map":
 			if d%2:
 				if cursor>=10: cursor=0 if d==1 else 5
@@ -528,7 +545,7 @@ func direction(d):
 				else: cursor+=diff
 			elif book.best[chapter*10+9]: cursor=13 if cursor==10 else 10
 		else:
-			var count={"menu":9,"brief":2,"guide":2,"settings":6,"pause":6 if wing_mode else 5,"complete":4 if wing_mode else (2 if daily else 3)}.get(page,1)
+			var count={"brief":2,"guide":2,"settings":6,"pause":6 if wing_mode else 5,"complete":4 if wing_mode else (2 if daily else 3)}.get(page,1)
 			cursor=posmod(cursor+diff,count)
 		sound.play("tick",.85)
 
@@ -539,7 +556,7 @@ func _input(e):
 		for id in hits:
 			if hits[id].has_point(e.position): target=id
 		if e is InputEventMouseMotion:
-			if target>=0 and target!=cursor and page!="play" and target not in [11,12] and not (page=="flights" and target in [9,10]):
+			if target>=0 and target!=cursor and page!="play" and not (page=="map" and target in [11,12]) and not (page=="flights" and target in [9,10]):
 				cursor=target
 				sound.play("tick",.85)
 			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if target>=0 else Input.CURSOR_ARROW)

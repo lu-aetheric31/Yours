@@ -23,20 +23,23 @@ class Sheet extends "res://game/view.gd":
 		postage(Vector2(345,201))
 		tack(Vector2(393,201),false)
 		tack(Vector2(435,201),true)
+		for k in 2:
+			for face in 3:
+				ink_pad(Vector2(490+k*48,28+face*48),k==1,face)
 
 func _initialize():
 	call_deferred("render_sheet")
 
 func render_sheet():
-	for i in [4,5,6,7]:
+	for i in [4,5,6,7,8,9]:
 		var plate=preload("res://game/coast.gd").new().paint(i,false)
-		var name="night%d"%(i-4) if i<6 else "drift%d"%(i-6)
+		var name=["night","drift","copy"][i/2-2]+str(i%2)
 		plate.get_image().save_png("res://web-playtest/"+name+".png")
 	root.transparent_bg=true
 	var sheet=Sheet.new()
 	root.add_child(sheet)
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var image=root.get_texture().get_image().get_region(Rect2i(0,0,464,268))
+	var image=root.get_texture().get_image().get_region(Rect2i(0,0,564,268))
 	var err=image.save_png("res://web-playtest/wings.png")
 	quit(0 if err==OK else 1)

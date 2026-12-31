@@ -24,6 +24,9 @@ func _initialize():
 	book.wing_best[48]=3
 	book.drift_route=49
 	book.drift_path="074"
+	book.wing_best[64]=3
+	book.copy_route=65
+	book.copy_path="040"
 	book.prefs[0]=2
 	book.daily["2001-04-05"]=11
 	book.save()
@@ -34,6 +37,7 @@ func _initialize():
 	valid=valid and restored.wing_gold()==1 and restored.wing_route==1 and restored.wing_path=="04"
 	valid=valid and restored.wing_gold(32)==1 and restored.night_route==33 and restored.night_path=="04"
 	valid=valid and restored.wing_gold(48)==1 and restored.drift_route==49 and restored.drift_path=="074"
+	valid=valid and restored.wing_gold(64)==1 and restored.copy_route==65 and restored.copy_path=="040"
 	valid=valid and restored.daily.get("2001-04-05")==11 and restored.prefs[0]==2
 	DirAccess.remove_absolute(file)
 	valid=valid and Book.new(false,file).path=="232"

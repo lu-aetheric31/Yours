@@ -212,7 +212,11 @@ function letterhead(title,subtitle) {
 }
 function briefing() {
   letterhead(DATA.titles[chapter],flightTitle()+"   /   "+two(chapter-offset(chapter*8)/8+1)+"   "+DATA.regions[chapter]);
-  if (isDrift()) {
+  if (carbon()) {
+    postage(214,137,.95,-.12); arrow(257,137,0);
+    for (let i=0;i<2;i++) inkPad(306+85*i,137+Math.sin(t*2+i)*2,chapter===9,1,1.05,(i-.5)*.2);
+    label("+",348,130,C.petrol,2,1);
+  } else if (isDrift()) {
     for (let j=-1;j<=1;j++) postage(320+j*43,137+Math.sin(t*2+j)*3,.95);
     if (chapter===7) tack(320,134+Math.sin(t*2)*3,true,.85);
     arrow(234,137,0); arrow(406,137,2);
@@ -232,10 +236,11 @@ function briefing() {
   button(1,isDrift()?"Stamp book":"Flight book",325,267,174,28);
 }
 function reply() {
-  const wings=page==="airletter";
+  const wings=page==="airletter" || page==="reread";
   const [title,...lines]=(wings?DATA.replies:DATA.cards)[chapter];
   letterhead(title,"Reply from "+(wings?DATA.regions:coasts)[chapter]);
   for (let j=0;j<4;j++) label(lines[j],320,127+j*21,C.deep,1,1);
   label("- "+lines[4],487,222,C.petrol,1,2);
-  button(0,(chapter===3 || chapter===5 || chapter===7)?"Journey complete":"Next coast",225,267,190,28);
+  const action=[3,5,7,9].includes(chapter)?"Journey complete":"Next coast";
+  button(0,["reread","letter"].includes(page)?"Back to book":action,225,267,190,28);
 }

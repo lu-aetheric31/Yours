@@ -19,7 +19,7 @@ func _ready():
 		var player = AudioStreamPlayer.new()
 		add_child(player)
 		pool.append(player)
-	for key in ["tick","slide","pickup","land","break","warp","stamp","deny","undo","fold","chime","peel"]:
+	for key in ["tick","slide","pickup","land","break","warp","stamp","deny","undo","fold","chime","peel","print"]:
 		clips[key] = effect(key)
 
 func mix_levels(music,fx):
@@ -39,7 +39,7 @@ func effect(key):
 	var stream=AudioStreamWAV.new()
 	stream.format=AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate=RATE
-	var seconds={"peel":.17,"fold":.44,"chime":.7,"tick":.065,"slide":.26,"pickup":.36,"land":.12,"break":.23,"warp":.38,"stamp":.39,"deny":.14,"undo":.23}[key]
+	var seconds={"print":.23,"peel":.17,"fold":.44,"chime":.7,"tick":.065,"slide":.26,"pickup":.36,"land":.12,"break":.23,"warp":.38,"stamp":.39,"deny":.14,"undo":.23}[key]
 	var n=int(seconds*RATE)
 	var buf=PackedByteArray()
 	buf.resize(n*2)
@@ -53,6 +53,9 @@ func effect(key):
 		low=lerpf(low,noise,.27)
 		var a=0.0
 		match key:
+			"print":
+				var pulse=fmod(t,.115)
+				a=(noise*.28+sin(TAU*pulse*(200-510*pulse))*.37)*exp(-pulse*42)
 			"peel":
 				a=(noise-low)*.27*sin(PI*f)+.14*sin(TAU*t*(340+720*f))
 			"fold":

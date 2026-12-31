@@ -4,7 +4,19 @@
 
 **Skate a flight path. Send a paper bird. Cross the bridge it folds for you.**
 
-Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 104 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
+Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 120 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
+
+## Carbon Copy
+
+How do you cross two separate gaps with one stamp? Start **Carbon Copy** from the title screen. Skate off the whale stamp to pick it up. Press Space or controller A and choose a direction, or tap an arrow on the ticket. Aim for a diamond and two matching stamps appear, one on each side of the letter.
+
+![Two prints reaching around a corner in Inkwell Bay](docs/store/carbon-copy.png)
+
+Skate off one print and it leaves a slash. The other print stays solid. Leave that one too, and the stamp returns to your roll. You can now reuse both pads. White borders show where you can skate. The ticket counts how many prints remain on the water for each shape.
+
+Inkwell Bay and Orchid Sound have eight deliveries each. Orchid Sound adds flower pads that work independently of the diamonds. Line them up to print four tiles with two stamps.
+
+![Diamond and flower stamps over Orchid Sound](docs/store/orchid-sound.png)
 
 ## Stamp Drift
 
@@ -45,7 +57,9 @@ Fly through a glowing lantern to pick up a spark. Each bird carries one spark at
 
 ## Coast Route and Daily Post
 
-The original 40 routes, four coasts and their postcards remain playable. Daily Post picks from 60 extra boards in four orientations. All four campaigns save separately and contribute gold stamps toward the same outfits.
+The original 40 routes, four coasts and their postcards remain playable. Daily Post picks from 60 extra boards in four orientations. All five campaigns save separately and contribute gold stamps toward the same outfits.
+
+After finishing a region, open its book to reread your mail. The title screen shows deliveries completed in each campaign and gold stamps earned in the selected one.
 
 ## Play
 
@@ -78,13 +92,13 @@ python3 tools/package.py
 The packaging script works in a temporary copy and creates separate folders and ZIPs in `build/`. Building all three targets also creates a combined desktop playtest ZIP. Pass `Windows`, `Linux` or `macOS` to select one target. For unpacked templates, set `TEMPLATES` to the directory containing `macos.zip`, `linux_release.x86_64` and `windows_release_x86_64.exe`. Build the Mac version on macOS for local signing and validation.
 
 - `game/ice.gd` handles skating and the shortest-path search for hints. `game/wings.gd` adds recorded slides, bells and a replaceable bridge. Flight previews, play and hints all use the same paths.
-- `game/stamps.gd` tracks the position of every stamp. The roll always contains the difference between the starting supply and what's still on the water. `game/stamp_view.gd` draws the roll, preview and strip animation.
-- `game/main.gd` handles input, animation, replays and menus. `game/logbook.gd` stores best scores and the moves in each active campaign in `user://post.cfg`. Older profiles keep their progress and start Stamp Drift with an empty scorecard.
+- `game/stamps.gd` tracks the position of every stamp. Two matching pads reserve a single stamp until the last print peels off. `game/stamp_view.gd` draws the roll, preview and strip animation.
+- `game/main.gd` handles input, animation, replays and menus. `game/logbook.gd` stores best scores and the moves in each active campaign in `user://post.cfg`. Older profiles keep their progress and start Carbon Copy with an empty scorecard.
 - `game/ink.gd`, `game/coast.gd`, `game/folds.gd`, `game/air_view.gd` and `game/view.gd` draw the game.
 - `tools/chart_routes.py` builds the original route book. The shipped boards are fixed in `game/routes.gd` and `game/airmail.gd`. Changing their order affects existing saves.
-- `tools/check.sh` verifies par on 344 layouts, checks a temporary profile, plays all four campaigns and a daily route, and watches all 64 special campaign replays. It checks that every Stamp Drift puzzle requires unrolling. It also tests which routes need mid-water placement to reach par.
-- Launch an exported game with `-- --test --check-delivery` to play the first Paper Wings, Night Shift and Stamp Drift puzzles with a disposable profile and exit.
-- `tools/capsules.gd`, `tests/capture.gd`, `tests/flight_capture.gd` and `tests/stamp_capture.gd` generate the [store art and screenshots](docs/store). Use a graphical session and pass `-- --test` to the capture scripts. See the [Steam release notes](docs/Steam.md).
+- `tools/check.sh` verifies par on 360 layouts, checks a temporary profile, plays all five campaigns and a daily route, and watches all 80 flight and stamp replays. It checks that every Stamp Drift puzzle requires unrolling. It also tests which routes need mid-water placement and verifies that disabling any pair of ink pads makes par impossible on that chart.
+- Launch an exported game with `-- --test --check-delivery` to play the first Paper Wings, Night Shift, Stamp Drift and Carbon Copy puzzles with a disposable profile and exit.
+- `tools/capsules.gd`, `tests/capture.gd`, `tests/flight_capture.gd`, `tests/stamp_capture.gd` and `tests/copy_capture.gd` generate the [store art and screenshots](docs/store). Use a graphical session and pass `-- --test` to the capture scripts. See the [Steam release notes](docs/Steam.md).
 
 ## Credits
 
@@ -94,11 +108,11 @@ Godot is distributed under the [MIT license](https://godotengine.org/license/). 
 
 ## Browser playtest
 
-Godot remains the main game. The browser edition is a small, offline copy for playtesting. It includes 16 Stamp Drift deliveries, 16 Night Shift flights, 32 Paper Wings flights, all 40 Coast Route deliveries and Daily Post. It reads the charts, chapter introductions and letters from the Godot project at build time and uses a separate Canvas renderer.
+Godot remains the main game. The browser edition is a small, offline copy for playtesting. It includes 16 Carbon Copy deliveries, 16 Stamp Drift deliveries, 16 Night Shift flights, 32 Paper Wings flights, all 40 Coast Route deliveries and Daily Post. It reads the charts, chapter introductions and letters from the Godot project at build time and uses a separate Canvas renderer.
 
 Run `python3 tools/build_web.py` to create `build/Floe-Post-Browser-Playtest.zip`. Share that ZIP. Players extract it and open `Floe Post.html` in a current browser. The HTML contains all art, game data and music. No server or installation is needed. The build checks that both the compressed and extracted files fit under 20 MB.
 
-Choose **Stamp Drift** and **Start Route** to try the stamps. Skate right, press Space, press right to lay your stamp, then skate right again.
+Choose **Carbon Copy** or **Stamp Drift**, then **Start Route** to try the stamps. Skate right, press Space, press right to lay your stamp, then skate right again.
 
 Choose **Night Shift** or **Paper Wings**, then **Take Flight**. Skate with the arrow keys and press Space or click Send to launch the bird. The browser stores progress in a separate profile when local storage is available. Keeping the same browser and file location helps preserve progress across playtest updates.
 

@@ -172,3 +172,47 @@ func tack(p,filled,scale_factor=1.0):
 		rect(-3,0,7,1,SUN)
 		rect(0,-3,1,7,SUN)
 	draw_set_transform(Vector2.ZERO)
+
+# The diamond and orchid use different silhouettes, including in grayscale.
+# Faces 0, 1 and 2 are a clean pad, a solid impression and a spent half.
+func ink_pad(p,flower=false,face=0,sz=1.0,angle=0.0):
+	draw_set_transform(p.round(),angle,Vector2.ONE*sz)
+	var hi=Color("ffc5ff") if flower else Color("95fff6")
+	var mid=Color("e877db") if flower else Color("22dacf")
+	var dark=Color("752989") if flower else Color("11628b")
+	if face==1:
+		slab(-20,-18,40,40,NIGHT,3)
+		slab(-20,-20,40,40,PAGE,2)
+		for j in 7:
+			for side in [-1,1]:
+				rect(-16+j*5,side*19-1,2,2,dark)
+				rect(side*19-1,-16+j*5,2,2,dark)
+		rect(-16,-16,32,32,dark)
+		rect(-15,-15,30,30,mid)
+		rect(-15,-15,30,14,hi)
+		for side in [-1,1]: star(11*side,-11,2,SNOW)
+	else:
+		slab(-14,-12,29,28,NIGHT,5)
+		slab(-13,-13,27,26,mid if face==0 else BLUE,5)
+		slab(-11,-11,23,22,DEEP,4)
+	if face==2: hi=FADE
+	if flower:
+		for a in [Vector2(-5,-5),Vector2(5,-5),Vector2(-5,5),Vector2(5,5)]:
+			slab(a.x-5,a.y-5,11,11,NIGHT,3)
+			slab(a.x-3,a.y-4,7,8,hi,2)
+			rect(a.x-2,a.y-3,3,2,SNOW)
+		slab(-5,-5,11,11,NIGHT)
+		slab(-3,-3,7,7,GOLD,2)
+		rect(-2,-2,3,3,SUN)
+	else:
+		for y in range(-11,12):
+			var r=11-abs(y)
+			rect(-r,y,2*r+1,1,NIGHT)
+			if r>2: rect(2-r,y,2*r-3,1,hi if y<0 else mid)
+			if r>5: rect(5-r,y,2*r-9,1,dark)
+		star(0,0,2,SNOW)
+	if face==2:
+		for j in range(-11,12):
+			rect(j-2,j-2,5,5,NIGHT)
+		for j in range(-10,11): rect(j-1,j-1,3,3,FADE)
+	draw_set_transform(Vector2.ZERO)

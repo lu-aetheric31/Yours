@@ -38,13 +38,13 @@ func _draw():
 		var y=posmod(int(i*61+time*(8+i%12)),360)
 		rect(x,y,2 if i%7==0 else 1,1+i%2,Color(SNOW,.26+(i%5)*.12))
 	if title: title_scene(time)
-	elif page not in ["map","letter","postcard","brief","flights","airletter"]: board(time)
+	elif page not in ["map","letter","postcard","brief","flights","airletter","reread"]: board(time)
 	match page:
 		"menu": main_menu(time)
 		"brief": briefing(time)
 		"how": instructions()
 		"flights": flights()
-		"airletter": wing_letter()
+		"airletter","reread": wing_letter()
 		"play","replay": play_hud()
 		"map": atlas()
 		"guide": guide()
@@ -108,41 +108,48 @@ func main_menu(t):
 	star(54,49,4,SNOW)
 	star(260,131,4,SUN)
 	star(271,117,2,SNOW)
-	var names=["Coast route","Route book","Daily post","Settings","Field guide","Quit","Paper wings","Night shift","Stamp drift"]
-	for i in [6,7,8,0,1,2,3,4,5]:
-		var y=149+posmod(i-6,9)*23
+	var names=["Coast route","Coast book","Daily post","Settings","Field guide","Quit","Paper wings","Night shift","Stamp drift","Carbon copy"]
+	# Five campaign rows and a daily delivery. Small controls have their own rows.
+	var order=[6,7,8,9,0,2]
+	for j in order.size():
+		var i=order[j]
 		var active=i==cursor
-		var x=62+(4 if active else 0)
-		hits[i]=Rect2(56,y-1,203,23)
-		if active:
-			slab(x-2,y-2,193,25,NIGHT,4)
-			slab(x,y,189,22,Color("c86434"),3)
-			slab(x,y,189,22,GOLD,3)
-			rect(x+3,y,183,2,SUN)
-			if i==6: glider(Vector2(x+19,y+11),.85,t,false,0)
-			elif i==7: lantern(Vector2(x+18,y+11),true,.70)
-			elif i==8: postage(Vector2(x+18,y+10),.47,-.1)
-			else: blit(sprites.mail,x+10,y+6)
-			label(names[i],x+35,y+4,NIGHT,2)
-		else:
-			slab(x,y,189,20,Color(NIGHT,.76),3)
-			label(names[i],x+35,y+5,PALE,2)
-			if i==6: glider(Vector2(x+19,y+11),.85,t,false,0)
-			elif i==7: lantern(Vector2(x+18,y+11),true,.70)
-			elif i==8: postage(Vector2(x+18,y+10),.47,-.1)
-			else: star(x+19,y+11,2,Color("5b9aca"))
-	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path"]
-	slab(290,324,325,24,Color(NIGHT,.86),3)
+		var x=55+(4 if active else 0)
+		var y=148+j*24
+		hits[i]=Rect2(51,y-1,223,24)
+		slab(x,y,210,22,GOLD if active else Color(NIGHT,.85),3)
+		if active: rect(x+3,y,204,2,SUN)
+		match i:
+			6: glider(Vector2(x+17,y+11),.85,t,false,0)
+			7: lantern(Vector2(x+17,y+11),true,.70)
+			8: postage(Vector2(x+17,y+10),.47,-.1)
+			9: ink_pad(Vector2(x+17,y+10),false,1,.46,.08)
+			0: blit(sprites.mail,x+9,y+6)
+			2: star(x+17,y+10,5,NIGHT if active else GOLD)
+		label(names[i],x+33,y+4,NIGHT if active else SNOW,2)
+		if i!=2:
+			var completed=40-book.best.count(0)
+			var total=40
+			if i>=6:
+				var begin=[0,Wings.NIGHT_START,Wings.DRIFT_START,Wings.COPY_START][i-6]
+				total=Wings.last_chart(begin)-begin+1
+				completed=total-book.wing_best.slice(begin,begin+total).count(0)
+			label("%02d/%02d"%[completed,total],x+201,y+8,PETROL if active else (GOLD if completed==total else CYAN),1,2)
+	for k in 4:
+		var i=[1,3,4,5][k]
+		option(i,names[i],55+(k%2)*108,297+(k/2)*26,102,21)
+	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints"]
+	slab(290,324,325,24,Color(NIGHT,.9),3)
 	label(blurb[cursor],302,333,PALE)
-	if cursor==8:
-		label("%02d / 16"%(book.drift_route-Wings.DRIFT_START+1),602,333,GOLD,1,2)
-		postage(Vector2(346,224+sin(t*2)*3),1.82,-.17)
-	elif cursor==7:
-		label("%02d / 16"%(book.night_route-Wings.NIGHT_START+1),602,333,GOLD,1,2)
-		lantern(Vector2(354,248),true,2.2)
-	elif cursor==6 or cursor==0:
-		var n=book.wing_route+1 if cursor==6 else book.route+1
-		label("%02d / %02d"%[n,32 if cursor==6 else 40],602,333,GOLD,1,2)
+	if cursor in order and cursor!=2:
+		var medals=book.gold() if cursor==0 else book.wing_gold([0,32,48,64][cursor-6])
+		blit(sprites.stamp,557,330)
+		label("%02d"%medals,583,333,GOLD)
+	if cursor==9:
+		ink_pad(Vector2(336,218+sin(t*2)*4),false,1,1.38,-.2)
+		ink_pad(Vector2(361,246+cos(t*2)*4),true,1,1.30,.18)
+	elif cursor==8: postage(Vector2(346,224+sin(t*2)*3),1.82,-.17)
+	elif cursor==7: lantern(Vector2(354,248),true,2.2)
 
 func board(t):
 	var s=tile_size()
@@ -249,7 +256,7 @@ func board(t):
 	if not aiming and hint>=0 and hint<4 and trail.is_empty():
 		var to=pos+Vector2(Ice.DIR[hint])*(24+roundf(sin(t*6)*2))
 		arrow(to,hint)
-	elif wing_mode and number in [0,32,48] and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
+	elif wing_mode and number in [0,32,48,64,72] and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
 		arrow(pos+Vector2(20+roundf(sin(t*5)*2),0),0)
 	elif not wing_mode and number==0 and inputs=="" and page=="play":
 		for d in [0,3]: arrow(pos+Vector2(Ice.DIR[d])*(27+roundf(sin(t*5)*2)),d)
@@ -278,7 +285,8 @@ func play_hud():
 		else: flight_plan()
 		if page=="replay":
 			slab(116,314,408,34,Color(NIGHT,.94),4)
-			if drift_mode(): postage(Vector2(138,331),.55)
+			if carbon(): ink_pad(Vector2(138,331),chapter==9,1,.55)
+			elif drift_mode(): postage(Vector2(138,331),.55)
 			else: glider(Vector2(138,333),1,0)
 			label("Your delivery   /   Replay",161,328,SNOW)
 			option(0,"End replay",386,320,129)

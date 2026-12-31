@@ -9,7 +9,9 @@ const PALETTES = [
 	["090e32","1c4169","63bab5","77fac1","28556b","10254e","146169","080d27"],
 	["191547","77315f","ffa370","ffbe79","73537b","2b1c52","a95253","160d39"],
 	["103c61","47a3b0","ffe59d","8cffda","528591","275572","257f98","0b2445"],
-	["39204e","bf5863","ffcc77","f6b4ad","904762","502e50","98485a","241d3c"]
+	["39204e","bf5863","ffcc77","f6b4ad","904762","502e50","98485a","241d3c"],
+	["072849","166ba3","bfeec8","80ffc1","466aac","193364","166588","091b3e"],
+	["241153","854caf","f9a4be","ff83da","93569b","35185a","644390","1c1744"]
 ]
 const INK=Color("101936")
 const ICE=Color("c0efff")
@@ -38,7 +40,7 @@ func paint(ch:int,menu:bool):
 	img=Image.create(640,360,false,Image.FORMAT_RGB8)
 	rng.seed=12291+ch*13
 	big=menu
-	night=ch>1 and ch<6
+	night=(ch>1 and ch<6) or ch>=8
 	horizon=213 if menu else 126
 	for hex in PALETTES[ch]: pal.append(Color(hex))
 	var moonx=477 if menu else 551
@@ -195,7 +197,29 @@ func paint(ch:int,menu:bool):
 			glow(x-5,y-3,13,Color("ffb549"),.74)
 			for j in 9:
 				band(x-8+int(sin(j*2)*3),y+7+j*2,8-j/2,1,img.get_pixel(x,y+8).lerp(Color("ffb244"),.65-j*.06))
-	if ch>=6:
+	if ch>=8:
+		# The bay's paired printing houses and their reflected window lights.
+		for place in [[43,198],[87,310],[607,240]]:
+			var x=place[0]
+			var y=place[1]
+			for j in [-1,1]:
+				var xx=x+j*9
+				var h=14 if j<0 else 20
+				band(xx-7,y-h,15,h,pal[4])
+				band(xx-7,y-h,5,h,pal[5])
+				band(xx+3,y-h-9,3,9,INK)
+				for k in 9:
+					band(xx-10+k,y-h-k,21-2*k,1,INK)
+					band(xx-10+k,y-h-1-k,5,1,ICE)
+				for wx in [-4,3]:
+					band(xx+wx,y-h+4,3,5,Color("ffc079"))
+					glow(xx+wx+1,y-h+5,10,Color("ffbb76"),.52)
+				band(xx-2,y-6,4,7,INK)
+			band(x-22,y,46,3,INK)
+			band(x-22,y,46,1,ICE)
+			for k in 16:
+				band(x-13+(k%2)*17+int(sin(k*1.75)*3),y+6+k*2,10-k/2,1,pal[6].lerp(Color("ffe494"),.55-.03*k))
+	elif ch>=6:
 		# Three distant whale tails breaking the waterline.
 		for loc in [[49,157],[537,150],[86,262]]:
 			var x=loc[0]

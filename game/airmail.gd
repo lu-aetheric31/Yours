@@ -1,5 +1,6 @@
-## Title, ice, optimal action count and plan size. Zero slots select Stamp Drift.
+## Title, ice, optimal action count and plan size. Stamp routes have zero flight slots.
 ## T is a reusable stamp and A is a brass post that pins one in place.
+## C (diamond) and V (flower) are matching pairs of ink pads.
 ## P/Q perch, + wind, * bell, ~ open water. In Night Shift, F starts lit and D needs a spark.
 extends RefCounted
 
@@ -68,4 +69,20 @@ const CHARTS = [
 	["Loose change", [".~~.AM..", ".T~T~.~.", "~..#A.B.", ".T~S~.~.", "...L~.~#", "...L~##."], 12, 0],
 	["Paid in full", [".LA~T...", "..~~TB..", "~~~~~#~~", "..~~L.~~", ".M~A...S", "..~~.#.T"], 14, 0],
 	["The last stamp", [".~.~S.L#", "..B~~L.~", "...~..T.", ".~.A~.L#", ".~~~T.~#", ".M.A..#T"], 16, 0],
+	["Second sight", ["~..~.~..", "...~.~..", "ST.CLC.M", "...~.~..", "~..~.~.."], 3, 0],
+	["Around the bend", ["...~~~~", "ST.C~~~", "...L~~~", "~~~C~~~", "~~.M..."], 4, 0],
+	["Borrowed ink", ["~..~.~~..", "...~.~~..", "ST.CLC.~M", "...~.~~..", "~..~.~~.."], 5, 0],
+	["Dogleg", ["~..~.~~..", "...~.~~..", "ST.C.L~~.", "...~.C~..", "~..~~.L.M"], 5, 0],
+	["Across the page", ["..~~~~~", "L.~~~~~", ".C.C.LT", "..~.~.S", "M.~.~.."], 6, 0],
+	["White space", [".B#.~~~.", "ST..~~~.", ".T..C~CM", ".L..~~~~", "~~L#~~~~"], 9, 0],
+	["Postage due", ["L.~~....", "T.~~~...", "S~~~..##", "..~~...A", "#.~~.~.~", "LTCCM..."], 11, 0],
+	["Proof of life", ["..#C~C.~.", "..L~~~S.T", ".~.A~~#L.", "...~~~~T.", "M.~~~~~..", "B..~~~~L."], 13, 0],
+	["Overprint", ["...~~~~..", "...~~~~..", "STTLCVCVM", "...~~~~..", "~..~~~~.~"], 3, 0],
+	["Two editions", ["..~~.~~~.", "..~~.~~~.", "ST.CCLVVM", "..~~.~~~.", "~.~~.~~.."], 5, 0],
+	["Switchback", ["ST.C~~~", "...L~~~", "...C~~~", "~~~.VLV", "~~~.~~M"], 8, 0],
+	["Tumble dry", ["...VC.S", "L..~~..", "..~~~#T", "CVL~~~T", "#.M~~.."], 9, 0],
+	["Running ink", ["S.~~~#..", "T.~~~...", "T~~~~#~.", ".#~VV.L.", "C.C~~.ML"], 10, 0],
+	["Out of register", ["..MCCVT.", "L..~~~~.", "L~~~~~#V", "...~~~S.", ".~.~~~..", "...~~~~T"], 12, 0],
+	["The long way", [".L~~~~#T.", "M.~~~~.~.", "..CVVC.L#", ".L~~~~.S.", "..~~~~#..", ".~~~~~.T."], 15, 0],
+	["Signed twice", [".#CVVC...", "BB~~~~L##", ".M~~~~T.S", "L.A~~~~..", "..~~~~...", ".L~~.~T.."], 17, 0],
 ]

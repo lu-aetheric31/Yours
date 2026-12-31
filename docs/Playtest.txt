@@ -1,4 +1,4 @@
-FLOE POST — Stamp Drift Playtest 1.3.0
+FLOE POST — Carbon Copy Playtest 1.4.0
 
 Choose the folder for your computer. Extract this entire ZIP first.
 
@@ -16,7 +16,16 @@ If needed, run chmod +x "Floe Post.x86_64" from that folder, then
 ./"Floe Post.x86_64"
 
 HOW TO PLAY
-Choose Stamp Drift to play 16 new deliveries. Skate right to peel up
+Choose Carbon Copy and Start Route. Skate right to pick up the whale
+stamp. Press Space or controller A, then right to print on BOTH diamond
+pads. Skate right again to deliver your letter. You can also tap a lit
+arrow on the ticket. A white border marks a solid print.
+
+Your stamp returns when you skate off both prints. A slash means the
+other print still holds your stamp. In Orchid Sound, flowers and
+diamonds work separately. Try printing both pairs in a single move.
+
+Choose Stamp Drift to play 16 deliveries. Skate right to peel up
 a whale stamp. Press Space or controller A, then right to lay it over
 water. Skate right again. You can also click a lit arrow on the ticket.
 Unroll from a stamp to turn at sea. Brass posts keep their stamps.

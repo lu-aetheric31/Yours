@@ -58,10 +58,10 @@ assert.equal(profile.best[0],3);
 assert.equal(profile.route,1);
 assert.equal(profile.wingRoute,0);
 assert.equal(profile.daily["2020-01-03"],9);
-assert.equal(charts.length,64);
+assert.equal(charts.length,80);
 assert.equal(routes.length,100);
 assert(assets.wings && DATA.music.startsWith("data:audio/ogg"));
-hit(135,170);
+hit(135,160);
 assert.equal(page,"brief");
 hit(217,277);
 assert.equal(page,"play");
@@ -130,6 +130,28 @@ for (let n=0;n<charts.length;n++) {
     assert.equal(chapter,7); assert.equal(page,"flights");
     press("e"); press("Enter");
   }
+  if (n===64) {
+    assert.equal(gold(),65);
+    press("ArrowDown"); press("Enter"); assert.equal(page,"brief"); assert.equal(chapter,8);
+    press("Enter"); press("ArrowRight"); settle(); press("h"); draw();
+    assert.equal(hint,4); hit(601,198); advance(72); draw(); settle();
+    assert.equal(inkCount(ice.pairs.C),2); assert.equal(state[3],0);
+    press("Escape"); choose(4); press("Enter");
+    assert.equal(moves,"04"); assert.equal(inkCount(ice.pairs.C),2);
+    press("z"); assert.equal(state[3],1); assert.equal(inkCount(ice.pairs.C),0);
+    press("z"); press("Escape"); choose(5); draw(); press("Escape"); choose(3);
+    press("q"); draw(); press("Enter");
+    assert.equal(chapter,9); assert.equal(page,"flights"); assert(!hasReply(true));
+    press("e"); press("Enter");
+  }
+  if (n===67) {
+    press("ArrowRight"); press(" "); press("ArrowRight"); settle();
+    press("ArrowRight"); settle(); draw();
+    assert.equal(inkCount(ice.pairs.C),1); assert.equal(state[3],0);
+    press("Escape"); choose(4); press("Enter");
+    assert.equal(moves,"040"); assert.equal(inkCount(ice.pairs.C),1);
+    press("r");
+  }
   if (n%8===0) {
     assert.equal(page,"brief"); draw(); press("Enter");
   }
@@ -173,8 +195,8 @@ assert.equal(page,"menu");
 assert.equal(sends,77); assert.equal(replaced,26);
 assert.equal(profile.route,1); assert.equal(profile.best[0],3);
 assert.equal(profile.daily["2020-01-03"],9);
-assert.equal(gold(),65);
-console.log("48 flights, 16 stamp routes and 64 replays, 77 launches, 26 bridge replacements, separate saves passed");
+assert.equal(gold(),81);
+console.log("48 flights, 32 stamp routes and 80 replays, 77 launches, 26 bridge replacements, separate saves passed");
 
 choose(2); draw(); assert.equal(page,"map");
 press("ArrowLeft"); press("Enter");
@@ -185,7 +207,7 @@ for (let n=0;n<40;n++) {
   assert.equal(level,n); draw(); playRoute(); press("Enter");
   if (n%10===9) { assert.equal(page,"postcard"); draw(); press("Enter") }
 }
-assert.equal(page,"menu"); assert.equal(gold(),104); assert.equal(outfits(),5);
+assert.equal(page,"menu"); assert.equal(gold(),120); assert.equal(outfits(),5);
 choose(3); assert(daily); draw(); playRoute(); assert(profile.daily[day]); press("Enter");
 assert.equal(page,"menu");
 for (let n=40;n<100;n++) for (let m=0;m<4;m++) {
@@ -195,7 +217,16 @@ for (let n=40;n<100;n++) for (let m=0;m<4;m++) {
   for (const d of path) s=slide(s,+d);
   assert(won(s));
 }
-console.log("40 coast deliveries and 240 daily layouts passed");
+const beforeLetters=JSON.stringify(profile);
+for (let region=0;region<14;region++) {
+  const wings=region<10, i=wings?region:region-10;
+  openBook(wings,i*(wings?8:10)); draw();
+  press("ArrowUp"); press("ArrowRight"); press("Enter"); draw();
+  assert.equal(page,wings?"reread":"letter");
+  press("Escape"); assert.equal(chapter,i); assert.equal(cursor,13);
+}
+assert.equal(JSON.stringify(profile),beforeLetters);
+console.log("40 coast deliveries, 240 daily layouts and 14 archived letters passed");
 `);
 const privateWindow=boot(true);
 privateWindow(helpers+`

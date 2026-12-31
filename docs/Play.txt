@@ -1,4 +1,14 @@
-FLOE POST   /   1.3.0
+FLOE POST   /   1.4.0
+
+CARBON COPY
+Choose Carbon Copy and Start Route. Skate right to pick up the whale
+stamp. Press Space or controller A, then right to print on BOTH diamond
+pads. Skate right again to deliver your letter. You can also tap a lit
+arrow on the ticket. A white border marks a solid print.
+
+Your stamp returns when you skate off both prints. A slash means the
+other print still holds your stamp. In Orchid Sound, flowers and
+diamonds work separately. Try printing both pairs in a single move.
 
 STAMP DRIFT
 Choose Stamp Drift, then Start Route. Slide right to peel a whale stamp
@@ -70,6 +80,10 @@ F11                            Toggle fullscreen
 Click in the direction you want to travel. Right-click to undo or go back.
 In Settings, click the left or right half of a row to change sound,
 motion, display or your outfit.
+
+The title screen shows how many deliveries you have completed. To
+reread a letter, open the book for a region you have finished, then
+choose its reply or postcard. Use the arrows to reach the book buttons.
 
 Each campaign saves your progress locally and separately. Daily Post
 uses your device's date. Your best score stays in the logbook for that

@@ -67,7 +67,8 @@ function drawHUD() {
   else if (ice.wings) ticket();
   if (replay) {
     slab(116,314,408,34,C.night,4);
-    if (ice.drift) postage(138,331,.63); else glider(138,333);
+    if (carbon()) inkPad(138,331,chapter===9,1,.55);
+    else if (ice.drift) postage(138,331,.63); else glider(138,333);
     label("Your delivery   /   Replay",161,328); button(0,"End replay",386,320,129);
     return;
   }
@@ -82,8 +83,8 @@ function drawHUD() {
   [aiming?"Cancel":"Undo","Restart","Hint",aiming?"Cancel":"Pause"].forEach((v,i)=>button(i+4,keys[i]+"  "+v,101+i*111,326,105,22));
 }
 
-const menuNames=["Paper wings","Coast route","Route book","Daily post","Settings","Field guide","Night shift","Stamp drift"];
-const menuOrder=[0,6,7,1,2,3,4,5];
+const menuNames=["Paper wings","Coast route","Coast book","Daily post","Settings","Field guide","Night shift","Stamp drift","Carbon copy"];
+const menuOrder=[0,6,7,8,1,3,2,4,5];
 function menu() {
   sprite(102,62,204,124,160,86);
   star(54,49,4,C.snow); star(260,131,4,C.sun); star(271,117,2,C.snow);
@@ -95,33 +96,42 @@ function menu() {
   }
   glider(386,88+Math.sin(t*2)*5,0,3);
   star(421,56+Math.cos(t*2)*3,3,C.sun);
-  menuOrder.forEach((i,row)=>{
-    const name=menuNames[i];
-    const active=i===cursor, x=62+(active?4:0), y=152+row*25;
-    hits.push({id:i,x:56,y:y-1,w:203,h:25});
-    slab(x-1,y-1,191,24,C.night);
-    if (active) slab(x,y,189,23,"#c86434");
-    slab(x,y,189,21,active?C.gold:C.deep);
-    if (!i) glider(x+18,y+12,0,.85);
-    else if (i===7) postage(x+18,y+10,.51);
-    else if (i===6) lantern(x+18,y+11,true,.7);
-    else if (active) pic("mail",x+10,y+6);
-    else star(x+19,y+11,2,C.fade);
-    label(name,x+35,y+4,active?C.night:C.snow,2);
+  const records={0:profile.wingBest,1:profile.best,6:profile.nightBest,7:profile.driftBest,8:profile.copyBest};
+  menuOrder.slice(0,6).forEach((i,row)=>{
+    const active=i===cursor, x=55+(active?4:0), y=148+row*24;
+    hits.push({id:i,x:51,y:y-1,w:223,h:24});
+    slab(x,y,210,22,active?C.gold:"#101936da");
+    if (active) rect(x+3,y,204,2,C.sun);
+    if (!i) glider(x+17,y+11,0,.85);
+    else if (i===8) inkPad(x+17,y+10,false,1,.46,.08);
+    else if (i===7) postage(x+17,y+10,.47,-.1);
+    else if (i===6) lantern(x+17,y+11,true,.7);
+    else if (i===1) pic("mail",x+9,y+6);
+    else star(x+17,y+10,5,active?C.night:C.gold);
+    label(menuNames[i],x+33,y+4,active?C.night:C.snow,2);
+    if (records[i]) {
+      const done=records[i].filter(Boolean).length, count=records[i].length;
+      label(two(done)+"/"+two(count),x+201,y+8,active?C.petrol:done===count?C.gold:C.cyan,1,2);
+    }
   });
+  button(2,menuNames[2],55,297,102,21);
+  button(4,menuNames[4],163,297,102,21);
+  button(5,menuNames[5],55,323,210,21);
   const desc=["Fold your slides into a bird","40 classic deliveries","Replay a coast route",
-    "One puzzle a day","Sound, motion and colors","Learn the ice","Carry sparks across the sea","Peel up your own path"];
+    "One puzzle a day","Sound, motion and colors","Learn the ice","Carry sparks across the sea",
+    "Peel up your own path","One stamp makes two prints"];
   slab(290,324,325,24,"#101936ee");
   label(desc[cursor],302,333,C.snow);
-  if (cursor===7) {
-    postage(346,224+Math.sin(t*2)*4,1.82,-.17);
-    label(two(profile.driftRoute+1)+" / 16",602,333,C.gold,1,2);
+  if (cursor===8) {
+    inkPad(336,218+Math.sin(t*2)*4,false,1,1.38,-.2);
+    inkPad(361,246+Math.cos(t*2)*4,true,1,1.3,.18);
   }
-  if (cursor===6) {
-    lantern(354,248,true,2.2);
-    label(two(profile.nightRoute+1)+" / 16",602,333,C.gold,1,2);
+  if (cursor===7) postage(346,224+Math.sin(t*2)*4,1.82,-.17);
+  if (cursor===6) lantern(354,248,true,2.2);
+  if (records[cursor]) {
+    const campaign=cursor===1?routes:charts.slice(({0:0,6:NIGHT_START,7:DRIFT_START,8:COPY_START})[cursor]);
+    pic("stamp",557,330); label(two(stamps(records[cursor],campaign)),583,333,C.gold);
   }
-  if (cursor<2) label(two(1+(cursor?profile.route:profile.wingRoute))+(cursor?" / 40":" / 32"),602,333,C.gold,1,2);
 }
 
 function bookView() {
@@ -151,7 +161,8 @@ function bookView() {
     if (n>unlocked(records)) line="Complete "+(flying && !isDrift()?"flight ":"route ")+two(n)+" to open this letter.";
     label(line,320,231,C.sun,1,1);
   }
-  button(10,"Main menu",108,259,144);
+  button(10,"Main menu",108,259,124);
+  if (hasReply(flying)) button(13,"Read reply",242,259,124);
   pic("stamp",393,265); label(two(stamps(records,book))+" / "+records.length,420,268,C.gold);
   label((pad?"LB / RB":"Q / E")+"  Change region",320,300,C.fade,1,1);
 }
@@ -160,7 +171,10 @@ function receipt() {
   const best=daily?profile.daily[day]:(ice.wings?chartProfile(level).scores:profile.best)[localLevel()];
   const last=!daily && (level+1)%(ice.wings?8:10)===0;
   panel(155,54,330,ice.wings?265:237);
-  if (ice.drift) postage(320,100,1.36,-.14);
+  if (carbon()) {
+    inkPad(301,99,chapter===9,1,1.15,-.14);
+    inkPad(339,99,chapter===9,1,1.15,.14);
+  } else if (ice.drift) postage(320,100,1.36,-.14);
   else if (ice.wings) glider(320,103,0,2.4);
   else pic("stamp",300,78,3);
   label(moves.length<=ice.par?"Gold stamp!":"Delivered!",320,137,C.gold,2,1);
@@ -177,7 +191,7 @@ function receipt() {
 function guide() {
   const flying=page==="how";
   panel(83,22,474,313);
-  label(flying && isDrift()?"Stamp drift":flying?"Flight school":"Field guide",320,45,C.snow,2,1);
+  label(flying && isDrift()?flightTitle():flying?"Flight school":"Field guide",320,45,C.snow,2,1);
   const tips=flying && isDrift()?[
     ["Peel","Skate off a whale stamp to add it to your roll."],
     ["Unroll",pad?"A, then choose a direction.":"Space, then choose a direction."],
@@ -206,6 +220,12 @@ function guide() {
     ["Stars","Enter one to land on its twin."],
     ["Stamps","Match par to earn a gold stamp."],
     ["Tools","Z undo   H hint   R restart   Esc pause"]];
+  if (flying && carbon()) tips.splice(3,5,
+    ["Print","One stamp covers both matching pads."],
+    ["Pairs","Flowers and diamonds use separate stamps."],
+    ["Cross","A white stamp border means you can skate."],
+    ["Slash","This pad waits for its twin to peel."],
+    ["Refund","Leave both prints to get the stamp back."]);
   if (flying && isNight()) {
     tips[5]=["Lamps","Fly from a lit lamp to a dark one."];
     tips[8]=["Sparks","New lamps supply sparks on later flights."];
@@ -220,7 +240,7 @@ function guide() {
 function draw() {
   ctx.imageSmoothingEnabled=false; rect(0,0,W,H,C.night);
   const title=page==="menu" || page==="guide" || (page==="settings" && from==="menu");
-  pic(!title && isDrift()?"drift"+(chapter-6):!title && isNight()?"night"+(chapter-4):"coast"+(title?4:chapter),0,0);
+  pic(!title && carbon()?"copy"+(chapter-8):!title && isDrift()?"drift"+(chapter-6):!title && isNight()?"night"+(chapter-4):"coast"+(title?4:chapter),0,0);
   for (let i=0;i<65;i++) {
     const x=(i*269+t*(8+i%8))%640, y=(i*61+t*(9+i%5*2))%360;
     rect(x,y,1+(i%7===0?1:0),1,"#ffffff88");
@@ -231,7 +251,7 @@ function draw() {
     case "menu": menu(); break;
     case "brief": briefing(); break;
     case "flights": case "map": bookView(); break;
-    case "airletter": case "postcard": reply(); break;
+    case "reread": case "letter": case "airletter": case "postcard": reply(); break;
     case "complete": receipt(); break;
     case "guide": case "how": guide(); break;
     case "pause": {
