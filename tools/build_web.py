@@ -30,22 +30,22 @@ def gd_array(file, name, count):
 
 data = {
     "routes": gd_array("routes.gd", "BOOK", 100),
-    "charts": gd_array("airmail.gd", "CHARTS", 104),
-    "regions": gd_array("wings.gd", "REGIONS", 13),
-    "titles": gd_array("air_view.gd", "titles", 13),
-    "briefings": gd_array("air_view.gd", "lines", 13),
-    "replies": gd_array("air_view.gd", "mail", 13),
+    "charts": gd_array("airmail.gd", "CHARTS", 128),
+    "regions": gd_array("wings.gd", "REGIONS", 16),
+    "titles": gd_array("air_view.gd", "titles", 16),
+    "briefings": gd_array("air_view.gd", "lines", 16),
+    "replies": gd_array("air_view.gd", "mail", 16),
     "cards": gd_array("view.gd", "CARDS", 4),
     "glyphs": json.loads((web / "glyphs.json").read_text()),
     "images": {p.stem: uri(p, "image/png") for p in sorted(web.glob("*.png"))},
     "music": uri(root / "art/winter.ogg", "audio/ogg"),
 }
 script = "\n".join((web / name).read_text(encoding="utf8") for name in
-                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "view.js", "input.js"])
+                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "view.js", "input.js"])
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Spool Swing Playtest</title>
+<title>Floe Post — Pocket Coast Playtest</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -55,17 +55,25 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 @media(max-height:535px){canvas{width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh)}p{display:none}}
 @media(max-width:640px) and (orientation:portrait){main:after{content:'Turn your screen sideways for a larger board.';margin-top:12px;color:#ffca58}}
 </style></head><body><main>
-<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird, unroll stamps or swing.">Enable JavaScript to play.</canvas>
-<p>Arrows / WASD to skate · Space to send, unroll or swing · Z undo · H hint · R restart · Esc pause</p>
+<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird, unroll stamps, swing or swap rows.">Enable JavaScript to play.</canvas>
+<p>Arrows / WASD to skate · Space to send, unroll, swing or swap · Z undo · H hint · R restart · Esc pause</p>
 <p>Click or tap to play with sound. <button id="fs">Fullscreen</button></p></main>
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    SPOOL SWING    /    BROWSER PLAYTEST 1.5
+guide = """FLOE POST    /    POCKET COAST    /    BROWSER PLAYTEST 1.6
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
+
+Choose Pocket Coast and Start Route. Skate right, press Space or tap
+Swap, then skate right and up. The bottom strip is in your bag. Swap it
+with a row marked by a zip. You stay in the same spot, so make sure
+the tile under the marker is solid. You can also tap the bottom strip.
+
+In Roaming Quay you can pack the mailbox itself. In Purl Inlet anything
+you pack flips left to right. Check the lower preview before you swap.
 
 Choose Spool Swing and Start Route. Slide right, press Space or tap
 Swing, then slide right again. Line up in the same row or column as the
@@ -106,7 +114,7 @@ bells, follow the pinwheels and guide the mirrored birds. Pause for
 How to Fly or the Flight Book. Watch Replay shows your last delivery.
 
 Arrows / WASD / D-pad / left stick     Skate or navigate
-Space / Enter / controller A           Confirm, send, unroll or swing
+Space / Enter / controller A           Confirm, send, unroll, swing or swap
 Z / Backspace / controller X           Cancel aiming or undo a move
 H / controller Y                       Hint
 R / controller Back                    Restart
@@ -116,14 +124,14 @@ Q / E or shoulder buttons              Change region in a book
 Click or tap toward a destination to skate. Right-click to undo.
 Use the on-screen buttons for controls. Turn phones sideways to play.
 
-All six campaigns save separately. There are 144 deliveries, plus
+All seven campaigns save separately. There are 168 deliveries, plus
 Daily Post. Progress stays in your browser when local storage is
 available. Keep the file in the same place and use the same browser.
 Private windows and some browsers can limit local saves.
 The main Godot game has its own saves.
 
 Please report your device, browser, flight or route number and what
-happened. Was it clear where the spool would go after your swing?
+happened. Could you predict what would land under your skates?
 """
 
 out.mkdir(exist_ok=True)

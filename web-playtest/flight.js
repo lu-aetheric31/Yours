@@ -212,7 +212,16 @@ function letterhead(title,subtitle) {
 }
 function briefing() {
   letterhead(DATA.titles[chapter],flightTitle()+"   /   "+two(chapter-offset(chapter*8)/8+1)+"   "+DATA.regions[chapter]);
-  if (swingMode()) {
+  if (pocketMode()) {
+    pic("bird"+profile.coat,205,104,1.55);
+    satchel(317,140,1.48,-.08); arrow(266,138,2); arrow(368,138,0);
+    for (let i=0;i<3;i++) {
+      let x=390+23*i;
+      slab(x-1,127,24,26,C.night); slab(x,128,22,22,C.cyan);
+      rect(x+1,129,20,3,C.snow);
+    }
+    if (chapter>=14) pic("box",399,111,1.35); else pic("mail",399,123,1.7);
+  } else if (swingMode()) {
     for (let j=0;j<25;j++) rect(235+3*j,140,3,3,j%4<2?C.red:C.petrol);
     pic("bird"+profile.coat,208,104,1.55);
     spool(319,139,false,1.46);
@@ -241,7 +250,7 @@ function briefing() {
     glider(235+Math.sin(t*1.5)*18,120+Math.cos(t*2)*4,0,2);
   }
   DATA.briefings[chapter].forEach((line,i)=>label(line,320,181+i*18,C.deep,1,1));
-  button(0,swingMode() || isDrift()?"Start route":"Take flight",141,267,174,28);
+  button(0,pocketMode() || swingMode() || isDrift()?"Start route":"Take flight",141,267,174,28);
   button(1,chartBook(),325,267,174,28);
 }
 function reply() {
@@ -250,6 +259,6 @@ function reply() {
   letterhead(title,"Reply from "+(wings?DATA.regions:coasts)[chapter]);
   for (let j=0;j<4;j++) label(lines[j],320,127+j*21,C.deep,1,1);
   label("- "+lines[4],487,222,C.petrol,1,2);
-  const action=[3,5,7,9,12].includes(chapter)?"Journey complete":"Next coast";
+  const action=[3,5,7,9,12,15].includes(chapter)?"Journey complete":"Next coast";
   button(0,["reread","letter"].includes(page)?"Back to book":action,225,267,190,28);
 }

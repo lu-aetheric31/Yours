@@ -23,6 +23,7 @@ class Sheet extends "res://game/view.gd":
 		postage(Vector2(345,201))
 		tack(Vector2(393,201),false)
 		tack(Vector2(435,201),true)
+		satchel(Vector2(394,244))
 		for k in 2:
 			spool(Vector2(490+k*48,174),k==1)
 			wax_seal(Vector2(490+k*48,222),k==1)
@@ -33,9 +34,9 @@ func _initialize():
 	call_deferred("render_sheet")
 
 func render_sheet():
-	for i in range(4,13):
+	for i in range(4,16):
 		var plate=preload("res://game/coast.gd").new().paint(i,false)
-		var name="swing"+str(i-10) if i>=10 else ["night","drift","copy"][i/2-2]+str(i%2)
+		var name="pocket"+str(i-13) if i>=13 else "swing"+str(i-10) if i>=10 else ["night","drift","copy"][i/2-2]+str(i%2)
 		plate.get_image().save_png("res://web-playtest/"+name+".png")
 	root.transparent_bg=true
 	var sheet=Sheet.new()

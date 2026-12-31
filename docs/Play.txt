@@ -1,4 +1,22 @@
-FLOE POST   /   1.5.0
+FLOE POST   /   1.6.0
+
+POCKET COAST
+Choose Pocket Coast, then Start Route. On Hand Luggage, skate right,
+press Space or controller A to swap, then skate right and up. You can
+also click Swap or click the strip at the bottom of the board.
+
+Your mailbag holds one row of the coast. Skate onto a row with a zip
+tab. It turns gold. Swap it with the strip in your bag. You stay in
+the same place. A red X warns that you would land in water. Move to a
+different column before you swap.
+
+In Roaming Quay, letters and even the mailbox travel with their rows.
+Try swapping a letter right under your feet. In Purl Inlet all rows
+flip left to right as you pack them. Check the lower preview to see
+what will end up in your bag.
+
+Each slide or swap costs one move. Collect the letters and reach the
+mailbox. Pause for the Pocket Guide or the Pocket Book.
 
 SPOOL SWING
 Choose Spool Swing, then Start Route. On Loose End, skate right, press
@@ -85,7 +103,7 @@ as you leave it. Daily Post draws an extra puzzle from the coast charts.
 CONTROLS
 Keyboard     Controller        Action
 Arrows/WASD  D-pad/left stick  Skate or navigate
-Enter/Space  A                 Select, swing, send a bird or aim a strip
+Enter/Space  A                 Select, swap, swing, send or aim a strip
 Z            X                 Cancel aiming or undo one move
 R            Back              Restart this route
 H            Y                 Show the next move on a shortest path

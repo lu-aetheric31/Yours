@@ -2,6 +2,7 @@
 extends "res://game/folds.gd"
 const Ice=preload("res://game/ice.gd")
 const Wings=preload("res://game/wings.gd")
+const Pocket=preload("res://game/pocket.gd")
 const Swing=preload("res://game/swing.gd")
 const Stamps=preload("res://game/stamps.gd")
 var aiming=false
@@ -34,13 +35,17 @@ var new_coat=false
 var particles=[]
 var plates={}
 
+func pocket_mode():
+	return wing_mode and chapter>=13
+
 func swing_mode():
-	return wing_mode and chapter>=10
+	return wing_mode and chapter in [10,11,12]
 
 func chart_pages():
 	return (Wings.last_chart(chart_start())-chart_start()+1)/8
 
 func chart_book():
+	if pocket_mode(): return "Pocket book"
 	if swing_mode(): return "Swing book"
 	return "Stamp book" if drift_mode() else "Flight book"
 
@@ -57,11 +62,13 @@ func chart_start():
 	return Wings.chapter_start(chapter*8) if wing_mode else 0
 
 func chart_menu():
+	if pocket_mode(): return 11
 	if swing_mode(): return 10
 	if carbon(): return 9
 	return 8 if drift_mode() else (7 if night_shift() else 6)
 
 func flight_name():
+	if pocket_mode(): return "Pocket Coast"
 	if swing_mode(): return "Spool Swing"
 	if carbon(): return "Carbon Copy"
 	if drift_mode(): return "Stamp Drift"
@@ -85,10 +92,14 @@ func update_particles(dt):
 		if p[3]<=0: particles.remove_at(i)
 
 func tile_size():
+	if pocket_mode(): return 37
 	return mini(42,int(240.0/ice.height))
 
 func center(i):
 	var s=tile_size()
+	if pocket_mode():
+		var tile=ice.point(i)
+		return Vector2(267+(tile.x-(ice.width-1)*.5)*s,65+tile.y*s+(23 if tile.y==ice.bag else 0))
 	return Vector2(267 if wing_mode else 320,172)+Vector2(ice.point(i))*s-Vector2((ice.width-1)*s,(ice.height-1)*s)*.5
 
 func count_mail():
@@ -102,6 +113,7 @@ func warp_step():
 
 func duration():
 	if book.prefs[3]: return .022
+	if sending() and pocket_mode(): return .54
 	if sending() and swing_mode(): return .48+.085*ice.radius(state)
 	if sending() and drift_mode(): return .14
 	if sending(): return .18+.115*ice.flight(state.z,state.y).length
@@ -361,7 +373,7 @@ func letterhead(title,subtitle):
 	label(title,320,79,NIGHT,2,1)
 
 func briefing(t):
-	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks","One stamp, two prints","Orchid ink","A spool of twine","Back and forth","Leave your mark"]
+	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks","One stamp, two prints","Orchid ink","A spool of twine","Back and forth","Leave your mark","A coast in your bag","A moving address","Inside out"]
 	var lines=[
 		["Slide to record a direction and distance.","Send the bird from its green perch. It copies","your slides, folding water into a paper bridge.","Skate over the bridge and deliver the mail."],
 		["Nell can't see the post through the fog.","Fly over each gold bell to ring it.","A bell stays rung even if its bridge is gone.","Collect all the letters and reach the mailbox."],
@@ -375,10 +387,25 @@ func briefing(t):
 		["The print shop has a second ink.","Diamonds print diamonds. Flowers print flowers.","Each pair borrows one stamp until you leave","both prints. Try printing two pairs at once."],
 		["Line up in the same row or column as the spool.","Press Space or A to swing a quarter turn.","The spool rolls to the spot you jumped from.","Collect the letters and reach the mailbox."],
 		["The spool now reverses after each swing.","Gold turns clockwise. Blue turns the other way.","Watch the dotted arc before you take off.","The spool still rolls back to your launch tile."],
-		["Those red seals need the weight of a spool.","Start a swing on each one to press it flat.","A green check means the seal is done.","Press every seal and deliver the letters."]
+		["Those red seals need the weight of a spool.","Start a swing on each one to press it flat.","A green check means the seal is done.","Press every seal and deliver the letters."],
+		["The bottom strip is in your mailbag.","Stand on a row with a zip. Press Space or A","to swap it with the strip in your bag.","You stay put. Keep ice under your skates!"],
+		["The mailbox is packed in your bag.","Swap it onto the ice to deliver the mail.","Letters and docks move with their strips too.","Try bringing the mailbox right to your feet."],
+		["Your bag now flips each row you pack.","The left end comes out on the right.","The bottom strip shows what you will get.","Swap twice to turn a row around."]
 	]
 	letterhead(titles[chapter],flight_name()+"   /   %02d   %s"%[chapter-chart_start()/8+1,Wings.REGIONS[chapter]])
-	if swing_mode():
+	if pocket_mode():
+		bird(223,155,1.55,t)
+		satchel(Vector2(317,140),1.48,-.08)
+		arrow(Vector2(266,138),2)
+		arrow(Vector2(368,138),0)
+		for i in 3:
+			var x=390+23*i
+			slab(x-1,127,24,26,NIGHT)
+			slab(x,128,22,22,Color("93deed"))
+			rect(x+1,129,20,3,SNOW)
+		if chapter>=14: blit(sprites.box,399,111,1.35)
+		else: blit(sprites.mail,399,123,1.7)
+	elif swing_mode():
 		for j in 25: rect(235+3*j,140,3,3,RASPBERRY if j%4<2 else PETROL)
 		bird(226,155,1.55,t)
 		spool(Vector2(319,139),false,1.46)
@@ -409,12 +436,12 @@ func briefing(t):
 		if chapter in [3,5]: glider(Vector2(407,126),1.85,t,true)
 		glider(Vector2(235+round(sin(t*1.5)*18),120+round(cos(t*2)*4)),2,t)
 	for j in 4: label(lines[chapter][j],320,181+j*18,DEEP,1,1,2)
-	option(0,"Start route" if swing_mode() or drift_mode() else "Take flight",141,267,174,28)
+	option(0,"Start route" if pocket_mode() or swing_mode() or drift_mode() else "Take flight",141,267,174,28)
 	option(1,chart_book(),325,267,174,28)
 
 func instructions():
 	panel(83,22,474,313)
-	title_text(flight_name() if swing_mode() or drift_mode() else "Flight school",320,45,SNOW,2,1)
+	title_text(flight_name() if pocket_mode() or swing_mode() or drift_mode() else "Flight school",320,45,SNOW,2,1)
 	var tips=[
 		["Record","The plan keeps your most recent slides."],
 		["Send","A or click Send. Start from solid ice." if pad else "Space or click Send. Start from solid ice."],
@@ -425,7 +452,18 @@ func instructions():
 		["Wind","Pinwheels turn the remaining path clockwise."],
 		["Twins","Purple swaps east and west. Both fly at once."],
 		["Gold","Each slide and each send counts as one move."]]
-	if swing_mode():
+	if pocket_mode():
+		tips=[
+			["Bag","The bottom strip is in your mailbag."],
+			["Zips","Stand on a row marked with a zip tab."],
+			["Swap","Space, A or click Swap to trade strips."],
+			["Stay","You keep the same spot when you swap."],
+			["Water","Keep a solid tile under your skates."],
+			["Mail","Pick up letters on ice or swap one in."],
+			["Box","Pack the mailbox and put it on a zip row."],
+			["Flip","In Purl Inlet, packed rows turn around."],
+			["Gold","Each slide and swap counts as one move."]]
+	elif swing_mode():
 		tips=[
 			["Line up","Share a row or column with the spool."],
 			["Gaps","Twine reaches across water and rocks."],
@@ -506,7 +544,8 @@ func flights():
 func wing_receipt():
 	panel(155,54,330,265)
 	var perfect=inputs.length()<=ice.par
-	if swing_mode(): spool(Vector2(320,98),ice.turn(state)<0,1.7,-.14)
+	if pocket_mode(): satchel(Vector2(320,98),1.7,-.12)
+	elif swing_mode(): spool(Vector2(320,98),ice.turn(state)<0,1.7,-.14)
 	elif carbon():
 		ink_pad(Vector2(301,99),chapter==9,1,1.15,-.14)
 		ink_pad(Vector2(339,99),chapter==9,1,1.15,.14)
@@ -516,10 +555,11 @@ func wing_receipt():
 	label("Moves %d   /   Par %d   /   Best %d"%[inputs.length(),ice.par,book.wing_best[number]],320,166,PALE,1,1)
 	var launches=inputs.count("4")+inputs.count("5")+inputs.count("6")+inputs.count("7")
 	var line="%d slides   /   %d flight%s"%[inputs.length()-launches,launches,"s" if launches!=1 else ""]
-	if swing_mode(): line=line.replace("flight","swing")
+	if pocket_mode(): line=line.replace("flight","swap")
+	elif swing_mode(): line=line.replace("flight","swing")
 	elif drift_mode(): line=line.replace("flight","strip")
 	label("New color in Settings!" if new_coat else line,320,184,SUN,1,1)
-	option(0,"Read reply" if number%8==7 else ("Next route" if swing_mode() or drift_mode() else "Next flight"),189,207,262,27)
+	option(0,"Read reply" if number%8==7 else ("Next route" if pocket_mode() or swing_mode() or drift_mode() else "Next flight"),189,207,262,27)
 	option(1,"Retry",189,246,123,26)
 	option(2,chart_book(),324,246,127,26)
 	option(3,"Watch replay",189,280,262,24)
@@ -538,7 +578,10 @@ func wing_letter():
 		["Pressed flowers","My sister sent a flower through the press.","I left mine on the sill all winter.","This morning she picked hers up, and mine","came loose. Is that how spring starts?","Pip, with ink on both flippers"],
 		["A little further","I tied that spool to the pier to dry the","nets. When it came back, the nets were","dry, the pier was in the next bay and you","had delivered all the post. Keep it.","Nell, keeper of the traveling pier"],
 		["Taking turns","We tried to wind your twine by hand.","Every other turn it came undone. Now I","hold one end and my brother holds the","other. We have to dance to make it work.","Moss, from the ropewalk"],
-		["The seal of the sea","I held your letter to the light. Each","little seal has a print of the spool in it.","I can trace your whole way home with","the tip of one flipper. Nearly here.","Pip, waiting on the pier"]
+		["The seal of the sea","I held your letter to the light. Each","little seal has a print of the spool in it.","I can trace your whole way home with","the tip of one flipper. Nearly here.","Pip, waiting on the pier"],
+		["A pinch of salt","I found a little pool of seawater in","the lining when I mended your mailbag.","There was a shrimp in it. I have sewn","a smaller pocket for him.","Mina, the tailor"],
+		["Forwarding address","Our mailbox turned up by the bakery.","Every morning I have to pass the warm","rolls to get my paper. Please leave it","right where it is.","Kit, with crumbs"],
+		["One last stitch","I sewed a star on the left of your bag.","It came back on the right. I sewed","another on the left, and now you have","a pair of eyes. The shrimp is delighted.","Mina and her assistant"]
 	][chapter]
 	letterhead(mail[0],"Reply from "+Wings.REGIONS[chapter])
 	for i in 4: label(mail[i+1],320,127+21*i,DEEP,1,1,2)

@@ -4,11 +4,13 @@
 
 **Short description**
 
-Skate a flight path for an origami bird. It copies your turns and folds a bridge across the sea. Peel up postage stamps and swing across open water on a spool of twine. Help a little penguin deliver the mail in 144 cozy puzzles.
+Pack a strip of coastline in your mailbag and take the mailbox with you. Skate a flight path for a paper bird, peel up postage stamps and swing across open water in 168 cozy puzzles about a little penguin with a very big route.
 
 **About the game**
 
-Your next delivery is on the other side of the bay. The only way across is to write the directions with your feet.
+Your next delivery is on the other side of the bay. You could ask a bird to fold you a bridge. Or you could bring the bay with you.
+
+**Fit an island in your mailbag.** Unzip the row of ice under your skates and trade it for the one in your bag. Take a dock out to sea, move a mailbox to a new island and figure out why the tailor sewed your bag inside out. Pocket Coast has 24 puzzles across three regions.
 
 **Skate the bridge you need.** Slide east for three tiles, then north for one. A paper bird launches from its perch and flies that same crooked path, leaving a trail of envelopes you can skate across. With every new flight, your old bridge folds away. Sometimes the shortest way home starts with a long slide in the wrong direction.
 
@@ -26,8 +28,8 @@ Your next delivery is on the other side of the bay. The only way across is to wr
 
 - See the flight path and the tiles you'll lose before you send.
 - Take your time, undo a whole flight or ask for a hint from where you stand.
-- Replay your own Paper Wings, Night Shift, Stamp Drift, Carbon Copy or Spool Swing delivery.
-- Reread letters from the people you helped in all 17 regions.
+- Replay your own Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing or Pocket Coast delivery.
+- Reread letters from the people you helped in all 20 regions.
 - Earn gold stamps and unlock new hats and scarves.
 
 **Suggested tags**
@@ -50,7 +52,7 @@ Before a public release, test installation, launch, saving, controllers and reso
 
 ## Store artwork
 
-The [store folder](store) includes main, small, header and vertical capsules and seventeen 1920 × 1080 gameplay captures. Lead with [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
+The [store folder](store) includes main, small, header and vertical capsules and twenty 1920 × 1080 gameplay captures. Lead with [Roaming Quay](store/roaming-quay.png), [Pocket Coast](store/pocket-coast.png), [Purl Inlet](store/purl-inlet.png), [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
 
 ## Suggested content survey disclosure
 

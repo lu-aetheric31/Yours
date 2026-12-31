@@ -17,7 +17,7 @@ func _initialize():
 	var sealed=0
 	var reactions=0
 	var total=0
-	for n in range(Wings.SWING_START,Swing.CHARTS.size()):
+	for n in range(Wings.SWING_START,Wings.POCKET_START):
 		var g=Swing.new(n)
 		var s=g.start
 		var path=g.route_from(s)

@@ -3,11 +3,12 @@
 extends "res://game/ice.gd"
 
 const CHARTS = preload("res://game/airmail.gd").CHARTS
-const REGIONS = ["Paper Strait", "Bellwater", "Clockwind Cape", "Mirror Reach", "Wickwater", "Ember Narrows", "Ribbon Reef", "Copper Keys", "Inkwell Bay", "Orchid Sound", "Twine Strait", "Turnabout Bay", "Sealing Cove"]
+const REGIONS = ["Paper Strait", "Bellwater", "Clockwind Cape", "Mirror Reach", "Wickwater", "Ember Narrows", "Ribbon Reef", "Copper Keys", "Inkwell Bay", "Orchid Sound", "Twine Strait", "Turnabout Bay", "Sealing Cove", "Satchel Sound", "Roaming Quay", "Purl Inlet"]
 const NIGHT_START = 32
 const DRIFT_START = 48
 const COPY_START = 64
 const SWING_START = 80
+const POCKET_START = 104
 const SEND = 4
 const SHIFT = 18
 const PLAN = (1 << SHIFT) - 1
@@ -26,13 +27,15 @@ var wind := true
 var twin := true
 
 static func chapter_start(idx:int)->int:
+	if idx>=POCKET_START: return POCKET_START
 	if idx>=SWING_START: return SWING_START
 	if idx>=COPY_START: return COPY_START
 	if idx>=DRIFT_START: return DRIFT_START
 	return NIGHT_START if idx>=NIGHT_START else 0
 
 static func last_chart(start:int)->int:
-	if start==SWING_START: return CHARTS.size()-1
+	if start==POCKET_START: return CHARTS.size()-1
+	if start==SWING_START: return POCKET_START-1
 	if start==COPY_START: return SWING_START-1
 	if start==DRIFT_START: return COPY_START-1
 	return DRIFT_START-1 if start==NIGHT_START else NIGHT_START-1

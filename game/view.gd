@@ -1,6 +1,6 @@
-extends "res://game/swing_view.gd"
-const MENU_ORDER=[6,7,8,9,10,0,2,1,3,4,5]
-const CAMPAIGN_STARTS=[0,Wings.NIGHT_START,Wings.DRIFT_START,Wings.COPY_START,Wings.SWING_START]
+extends "res://game/pocket_view.gd"
+const MENU_ORDER=[6,7,8,9,10,11,0,2,1,3,4,5]
+const CAMPAIGN_STARTS=[0,Wings.NIGHT_START,Wings.DRIFT_START,Wings.COPY_START,Wings.SWING_START,Wings.POCKET_START]
 const Coast=preload("res://game/coast.gd")
 const LOGO={
 	"F":["1111111","1111111","1100000","1111110","1111110","1100000","1100000","1100000"],
@@ -110,26 +110,27 @@ func main_menu(t):
 	star(54,49,4,SNOW)
 	star(260,131,4,SUN)
 	star(271,117,2,SNOW)
-	var names=["Coast route","Coast book","Daily post","Settings","Field guide","Quit","Paper wings","Night shift","Stamp drift","Carbon copy","Spool swing"]
-	# Six campaign rows and a daily delivery. Small controls have their own rows.
-	var order=MENU_ORDER.slice(0,7)
+	var names=["Coast route","Coast book","Daily post","Settings","Field guide","Quit","Paper wings","Night shift","Stamp drift","Carbon copy","Spool swing","Pocket coast"]
+	# Seven campaign rows and a daily delivery. Small controls have their own rows.
+	var order=MENU_ORDER.slice(0,-4)
 	for j in order.size():
 		var i=order[j]
 		var active=i==cursor
 		var x=55+(4 if active else 0)
-		var y=146+j*21
-		hits[i]=Rect2(51,y-1,223,21)
-		slab(x,y,210,20,GOLD if active else Color(NIGHT,.85),3)
-		if active: rect(x+3,y,204,2,SUN)
+		var y=146+j*19
+		hits[i]=Rect2(51,y-1,227,19)
+		slab(x,y,218,18,GOLD if active else Color(NIGHT,.85),3)
+		if active: rect(x+3,y,212,2,SUN)
 		match i:
 			6: glider(Vector2(x+17,y+11),.85,t,false,0)
 			7: lantern(Vector2(x+17,y+11),true,.70)
 			8: postage(Vector2(x+17,y+10),.47,-.1)
 			9: ink_pad(Vector2(x+17,y+10),false,1,.46,.08)
-			10: spool(Vector2(x+17,y+10),false,.53)
+			10: spool(Vector2(x+17,y+9),false,.5)
+			11: satchel(Vector2(x+17,y+9),.44)
 			0: blit(sprites.mail,x+9,y+6)
 			2: star(x+17,y+10,5,NIGHT if active else GOLD)
-		label(names[i],x+33,y+4,NIGHT if active else SNOW,2)
+		label(names[i],x+33,y+3,NIGHT if active else SNOW,2)
 		if i!=2:
 			var completed=40-book.best.count(0)
 			var total=40
@@ -137,18 +138,20 @@ func main_menu(t):
 				var begin=CAMPAIGN_STARTS[i-6]
 				total=Wings.last_chart(begin)-begin+1
 				completed=total-book.wing_best.slice(begin,begin+total).count(0)
-			label("%02d/%02d"%[completed,total],x+201,y+8,PETROL if active else (GOLD if completed==total else CYAN),1,2)
+			label("%02d/%02d"%[completed,total],x+210,y+6,PETROL if active else (GOLD if completed==total else CYAN),1,2)
 	for k in 4:
 		var i=[1,3,4,5][k]
-		option(i,names[i],55+(k%2)*108,297+(k/2)*26,102,21)
-	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints","Swing on a moving spool"]
+		option(i,names[i],55+(k%2)*112,301+(k/2)*25,106,21)
+	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast"]
 	slab(290,324,325,24,Color(NIGHT,.9),3)
 	label(blurb[cursor],302,333,PALE)
 	if cursor in order and cursor!=2:
 		var medals=book.gold() if cursor==0 else book.wing_gold(CAMPAIGN_STARTS[cursor-6])
 		blit(sprites.stamp,557,330)
 		label("%02d"%medals,583,333,GOLD)
-	if cursor==10:
+	if cursor==11:
+		satchel(Vector2(347,234+sin(t*2)*2),2.18,-.1)
+	elif cursor==10:
 		var pivot=Vector2(347,235)
 		for i in 12:
 			var p=pivot+Vector2(0,-49).rotated(-i*PI/23)
@@ -164,19 +167,28 @@ func main_menu(t):
 
 func board(t):
 	var s=tile_size()
+	var pocket=pocket_mode()
+	var order=ice.layout(state.z) if pocket else PackedInt32Array()
+	var tiles=range(ice.cells.length())
+	if pocket:
+		pocket_base()
+		if sending():
+			tiles=tiles.filter(func(i): return not pocket_motion(i))+tiles.filter(pocket_motion)
 	var ready=state.y==ice.all_mail and (not drift_mode() or (state.z & ice.pins)==ice.pins)
-	for i in ice.cells.length():
+	for i in tiles:
 		if wing_mode and ice.sea & (1 << i): continue
 		if ice.water(i,state.z): continue
-		var p=center(i)
+		var p=pocket_center(i) if pocket else center(i)
+		if pocket and pocket_motion(i): pocket_transform(i,p)
 		var x=p.x-s*.5
 		var y=p.y-s*.5
 		slab(x-1,y+4,s+2,s+6,NIGHT)
 		slab(x,y+3,s,s+5,Color("2174a0"))
 		rect(x+3,y+s,4+i%4,6,Color("41bbd8"))
 		rect(x+s-6,y+s,3,4,Color("65c7de"))
-	for i in ice.cells.length():
-		var p=center(i)
+		if pocket and pocket_motion(i): draw_set_transform(Vector2.ZERO)
+	for i in tiles:
+		var p=pocket_center(i) if pocket else center(i)
 		if wing_mode and ice.sea & (1 << i): continue
 		if ice.water(i,state.z):
 			if ice.cells[i]=="X":
@@ -184,8 +196,14 @@ func board(t):
 			continue
 		var x=p.x-s*.5
 		var y=p.y-s*.5
-		var terrain=ice.cells[i]
+		if pocket and pocket_motion(i): pocket_transform(i,p)
+		var source=order[i] if pocket else i
+		var terrain=ice.cells[source]
 		var c=[Color("a2e8f6"),Color("afeaf8"),Color("abecfa")][(i*7+i/ice.width)%3]
+		if pocket:
+			var row=i/ice.width
+			if row==ice.bag: c=Color("91f0dd")
+			elif ice.seams & (1<<row): c=Color("ffdf93") if row==state.x/ice.width else Color("d3c6fa")
 		if terrain=="X": c=Color("66cada")
 		if terrain=="O": c=Color("cebcff")
 		if terrain=="B": c=Color("ffd997")
@@ -225,7 +243,7 @@ func board(t):
 				slab(p.x-14,p.y+5,29,7,Color("64b1d1"))
 				blit(sprites.rock,p.x-15,p.y-11,1.25)
 			"L":
-				if not (state.y & ice.letters[i]):
+				if not (state.y & ice.letters[source]):
 					slab(p.x-10,p.y+8,20,4,Color("6eb8d6"))
 					blit(sprites.mail,p.x-13,p.y-10+round(sin(t*3+i)*1.6),1.5)
 					if sin(t*3+i)>.22: star(p.x+11,p.y-11,2,SNOW)
@@ -237,12 +255,16 @@ func board(t):
 				if ready:
 					star(p.x-13,p.y-17,4,GOLD)
 					star(p.x+12,p.y-9,3,SUN)
-	if swing_mode(): swing_layer(t)
+		if pocket and pocket_motion(i): draw_set_transform(Vector2.ZERO)
+	if pocket: pocket_layer()
+	elif swing_mode(): swing_layer(t)
 	elif drift_mode(): stamp_layer(t)
 	elif wing_mode: air_layer(t)
 	var pos=center(state.x)
 	var scale_b=1.0
-	if swing_mode() and sending():
+	if pocket and sending():
+		pos.y-=sin(PI*pocket_progress())*21
+	elif swing_mode() and sending():
 		pos=swing_courier()
 	elif not trail.is_empty() and not sending():
 		var part=clampf(step_time/duration(),0,1)
@@ -270,7 +292,7 @@ func board(t):
 	if not aiming and hint>=0 and hint<4 and trail.is_empty():
 		var to=pos+Vector2(Ice.DIR[hint])*(24+roundf(sin(t*6)*2))
 		arrow(to,hint)
-	elif wing_mode and number in [0,32,48,64,72,80] and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
+	elif wing_mode and number in [0,32,48,64,72,80,104] and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
 		arrow(pos+Vector2(20+roundf(sin(t*5)*2),0),0)
 	elif not wing_mode and number==0 and inputs=="" and page=="play":
 		for d in [0,3]: arrow(pos+Vector2(Ice.DIR[d])*(27+roundf(sin(t*5)*2)),d)
@@ -295,19 +317,22 @@ func play_hud():
 	for x in [601,610]: rect(x,17,4,12,SNOW)
 	var help=notice
 	if wing_mode:
-		if swing_mode(): swing_card()
+		if pocket_mode(): pocket_card()
+		elif swing_mode(): swing_card()
 		elif drift_mode(): roll_card()
 		else: flight_plan()
 		if page=="replay":
 			slab(116,314,408,34,Color(NIGHT,.94),4)
-			if swing_mode(): spool(Vector2(138,331),ice.turn(state)<0,.65)
+			if pocket_mode(): satchel(Vector2(138,331),.59)
+			elif swing_mode(): spool(Vector2(138,331),ice.turn(state)<0,.65)
 			elif carbon(): ink_pad(Vector2(138,331),chapter==9,1,.55)
 			elif drift_mode(): postage(Vector2(138,331),.55)
 			else: glider(Vector2(138,333),1,0)
 			label("Your delivery   /   Replay",161,328,SNOW)
 			option(0,"End replay",386,320,129)
 			return
-		if help=="" and swing_mode(): help=swing_tip()
+		if help=="" and pocket_mode(): help=pocket_tip()
+		elif help=="" and swing_mode(): help=swing_tip()
 		elif help=="": help=roll_tip() if drift_mode() else wing_tip()
 	elif help=="":
 		if state.y==ice.all_mail: help="All letters aboard! Slide to the red mailbox."
@@ -423,7 +448,7 @@ func pause_panel():
 		panel(191,48,258,264)
 		title_text(flight_name(),320,73,SNOW,2,1)
 		for i in 6:
-			option(i,["Resume","Restart route","Settings",chart_book(),"Main menu","Swing guide" if swing_mode() else ("Stamp guide" if drift_mode() else "How to fly")][i],219,106+i*32,202)
+			option(i,["Resume","Restart route","Settings",chart_book(),"Main menu","Pocket guide" if pocket_mode() else ("Swing guide" if swing_mode() else ("Stamp guide" if drift_mode() else "How to fly"))][i],219,106+i*32,202)
 		return
 	panel(191,64,258,232)
 	title_text("Paused",320,89,SNOW,2,1)

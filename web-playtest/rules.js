@@ -1,14 +1,16 @@
 "use strict";
 // Keep the Godot action order. State = tile, collected objectives, terrain,
 // flight plan or stamp count. On stamp routes, actions 4..7 lay a strip.
-const routes = DATA.routes, charts = DATA.charts, SEND = 4, NIGHT_START = 32, DRIFT_START = 48, COPY_START = 64, SWING_START = 80;
+const routes = DATA.routes, charts = DATA.charts, SEND = 4, NIGHT_START = 32, DRIFT_START = 48, COPY_START = 64, SWING_START = 80, POCKET_START = 104;
 const dirs = [1,0,-1,0], dys = [0,1,0,-1];
 const coasts = ["Driftwood Bay","Ember Inlet","Glass Strait","Starfall Sound"];
 let ice;
 
 function make(idx, mirror=0, wings=false) {
   const [name,grid,par,slots=0] = (wings ? charts : routes)[idx];
+  const pocket=wings && idx>=POCKET_START;
   let rows = grid.slice();
+  if (pocket) rows.push(charts[idx][5]);
   if (mirror & 1) rows.reverse();
   if (mirror & 2) rows = rows.map(r => [...r].reverse().join(""));
   const cells = rows.join(""), letters = {}, cracks = {}, tunnels = [], bells = {};
@@ -27,10 +29,10 @@ function make(idx, mirror=0, wings=false) {
   });
   // A chart can have more than 32 cells. Use a full-width bit per water tile.
   const sea = [...cells].map((c,i) => "~*+FDTACV".includes(c) ? 1n << BigInt(i) : 0n);
-  const swing=wings && idx>=SWING_START;
+  const swing=wings && idx>=SWING_START && !pocket;
   const seals={};
   if (swing) [...cells].forEach((c,i)=>{ if (c==="W") seals[i]=1<<count++ });
-  const drift=wings && idx>=DRIFT_START && !swing;
+  const drift=wings && idx>=DRIFT_START && idx<SWING_START;
   let pins=0n, strip=0n, stock=0;
   if (drift) [...cells].forEach((c,i)=>{
     if (c==="A") pins|=sea[i];
@@ -44,17 +46,23 @@ function make(idx, mirror=0, wings=false) {
     partners[a]=b; partners[b]=a;
     impressions[a]=impressions[b]=pairs[kind];
   }
-  return {swing,seals,drift,pins,strip,stock,pairs,partners,impressions,name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,lanterns,goals,
+  return {pocket,bag:rows.length-1,seams:pocket?charts[idx][4]:0,layouts:new Map(),swing,seals,drift,pins,strip,stock,pairs,partners,impressions,name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,lanterns,goals,
     start:cells.indexOf("S"), post:cells.indexOf("M"), w:rows[0].length, h:rows.length,
     all:(1<<count)-1, perches:["P","Q"].map(c=>cells.indexOf(c)).filter(i=>i>=0),
     tapeMask:slots>0 ? (1<<(6*slots))-1 : 0, flights:new Map(), solutions:new Map()};
 }
 
 function initial() {
+  if (ice.pocket) {
+    let order=0;
+    for (let r=0;r<ice.h;r++) order|=r<<(r*4);
+    return [ice.start,0,order,0];
+  }
   if (ice.swing) return [ice.start,0,ice.cells.indexOf("R"),1];
   return [ice.start,0,ice.wings ? ice.strip : 0,0];
 }
-function won(s) { return s[0]===ice.post && s[1]===ice.all && (!ice.drift || (s[2]&ice.pins)===ice.pins) }
+function atPost(s) { return (ice.pocket?layout(s[2])[s[0]]:s[0])===ice.post }
+function won(s) { return atPost(s) && s[1]===ice.all && (!ice.drift || (s[2]&ice.pins)===ice.pins) }
 function adjacent(p,d) {
   const x=p%ice.w+dirs[d], y=Math.floor(p/ice.w)+dys[d];
   return x<0 || x>=ice.w || y<0 || y>=ice.h ? -1 : x+y*ice.w;
@@ -147,6 +155,7 @@ function stampAction(s,d,trace) {
   return p===s[0]?s:[p,mail,strip,roll];
 }
 function slide(s,d,trace) {
+  if (ice.pocket) return pocketAction(s,d,trace);
   if (ice.swing) return swingAction(s,d,trace);
   if (ice.drift) return stampAction(s,d,trace);
   let [p,mail,b,tape=0]=s;

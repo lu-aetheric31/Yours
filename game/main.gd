@@ -32,10 +32,10 @@ func _ready():
 # Also works in an exported build, where external test scripts are unavailable.
 func check_delivery():
 	await get_tree().create_timer(.35).timeout
-	for mode in [6,7,8,9,10]:
+	for mode in [6,7,8,9,10,11]:
 		choose(mode)
 		choose(0)
-		for dir in [0,4,0]:
+		for dir in ([0,4,0,3] if mode==11 else [0,4,0]):
 			direction(dir)
 			while not trail.is_empty(): await get_tree().process_frame
 		while win_timer>0: await get_tree().process_frame
@@ -46,7 +46,7 @@ func check_delivery():
 		await get_tree().create_timer(.3).timeout
 		choose(2)
 		escape()
-	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift, Carbon Copy and Spool Swing")
+	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing and Pocket Coast")
 	choose(5)
 
 func configure():
@@ -86,7 +86,8 @@ func level(idx:int, resume=false, wings=false):
 	daily=idx<0
 	if wings:
 		chapter=idx/8
-		if swing_mode(): ice=Swing.new(idx)
+		if pocket_mode(): ice=Pocket.new(idx)
+		elif swing_mode(): ice=Swing.new(idx)
 		elif drift_mode(): ice=Stamps.new(idx)
 		else: ice=Wings.new(idx)
 	elif daily:
@@ -199,7 +200,9 @@ func push(d):
 		past.append(state)
 		remember()
 	step_time=0
-	if swing_mode() and d==4:
+	if pocket_mode() and d==4:
+		sound.play("zip")
+	elif swing_mode() and d==4:
 		sound.play("swing",1.12-.06*ice.radius(state))
 		burst(center(state.x),SUN,7)
 	elif drift_mode() and d>=4:
@@ -238,7 +241,8 @@ func suggest():
 	else:
 		hint=int(answer[0])
 		var tip=["Slide right","Slide down","Slide left","Slide up","Send the bird"][mini(hint,4)]
-		if swing_mode() and hint==4: tip="Swing around the spool"
+		if pocket_mode() and hint==4: tip="Swap your row with the bag"
+		elif swing_mode() and hint==4: tip="Swing around the spool"
 		elif drift_mode():
 			if hint>=4:
 				tip=("Unroll " if aiming else ("A then " if pad else "Space then "))+["right","down","left","up"][hint-4]
@@ -324,7 +328,10 @@ func _process(delta):
 func arrive():
 	var old=state
 	state=trail.pop_front()
-	if swing_mode() and heading==4:
+	if pocket_mode() and heading==4:
+		burst(center(state.x),FOAM,9)
+		sound.play("pickup" if old.y!=state.y else "land")
+	elif swing_mode() and heading==4:
 		var wax=ice.seals.get(old.x,0) & ~old.y
 		burst(center(old.x),GOLD if wax else CYAN,12)
 		burst(center(state.x),SNOW,9)
@@ -375,6 +382,8 @@ func arrive():
 		if ice.route_from(state)=="":
 			note("No path left. Undo a move or restart.")
 			note_time=INF
+		elif pocket_mode():
+			if ice.at_post(state): note("Collect the other letters first.")
 		elif wing_mode and state.x==ice.post:
 			if swing_mode(): note("Launch from every wax seal and pick up the mail." if ice.seals else "Pick up the letters first.")
 			elif drift_mode(): note("Cover every brass post and collect the mail." if ice.pins else "Pick up the letters first.")
@@ -411,6 +420,7 @@ func choose(id):
 				8: open_wings(book.drift_route,true)
 				9: open_wings(book.copy_route,true)
 				10: open_wings(book.swing_route,true)
+				11: open_wings(book.pocket_route,true)
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
@@ -439,7 +449,7 @@ func choose(id):
 				2: suggest()
 				3: go("pause")
 				4: escape()
-				5: send_or_aim()
+				5,6: send_or_aim()
 				20,21,22,23: if drift_mode() and trail.is_empty(): push(id-16)
 		"map":
 			if id==10: go("menu",1)
@@ -527,9 +537,10 @@ func direction(d):
 		elif page=="menu":
 			var order=MENU_ORDER
 			var j=order.find(cursor)
-			if j>=7 and d%2==0: cursor=order[7+((j-7)^1)]
-			elif j>=7 and d%2: cursor=order[clampi(j+diff*2,6,11)%11]
-			else: cursor=order[posmod(j+diff,11)]
+			var split=order.size()-4
+			if j>=split and d%2==0: cursor=order[j^1]
+			elif j>=split and d%2: cursor=order[clampi(j+diff*2,split-1,order.size())%order.size()]
+			else: cursor=order[posmod(j+diff,order.size())]
 		elif page=="flights":
 			if d%2:
 				if cursor>=8: cursor=0 if d==1 else 4

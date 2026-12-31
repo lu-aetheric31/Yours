@@ -14,7 +14,10 @@ const PALETTES = [
 	["241153","854caf","f9a4be","ff83da","93569b","35185a","644390","1c1744"],
 	["142252","5475ae","ffdc94","ffb968","827ba1","2f3762","37699d","09173c"],
 	["091b50","2f8d9d","d8ffdd","62fff4","5e93b3","233866","146f96","101937"],
-	["261549","8e4068","ff9651","ff9c96","ab607b","392254","983b58","21163e"]
+	["261549","8e4068","ff9651","ff9c96","ab607b","392254","983b58","21163e"],
+	["0d3055","237f95","ffcb87","7cffd7","618a9f","194569","208397","0d263f"],
+	["271755","98508f","ffc971","f99195","97598b","431c59","93416d","21113e"],
+	["0a1745","3055ac","94ecfb","8ba0ff","52629a","292859","255aa1","0b1443"]
 ]
 const INK=Color("101936")
 const ICE=Color("c0efff")
@@ -200,7 +203,47 @@ func paint(ch:int,menu:bool):
 			glow(x-5,y-3,13,Color("ffb549"),.74)
 			for j in 9:
 				band(x-8+int(sin(j*2)*3),y+7+j*2,8-j/2,1,img.get_pixel(x,y+8).lerp(Color("ffb244"),.65-j*.06))
-	if ch>=10:
+	if ch>=13:
+		# The tailor's windmills and a line of quilts drying over the water.
+		for item in [[46,133,30],[124,117,16],[430,125,19],[595,137,26]]:
+			var x=item[0]
+			var y=item[1]
+			var size=item[2]
+			var cloth=[Color("48d8b6"),Color("f16769"),Color("ba97e8")][ch-13]
+			for k in range(9):
+				band(x-30+k*2,y+k,61-4*k,1,INK)
+				if k<3: band(x-30+k*2,y+k,61-4*k,1,ICE)
+			for k in size:
+				var w=size/4+k/6
+				band(x-w-2,y-size+k,2*w+5,1,INK)
+				band(x-w,y-size+k,w+1,1,Color("f1c899"))
+				band(x+1,y-size+k,w,1,Color("b86855"))
+			for k in 9:
+				band(x-size/3-4+k,y-size-k,2*(size/3+4-k)+1,1,INK)
+				band(x-size/3-3+k,y-size-k-1,3,1,ICE)
+			band(x-5,y-11,7,11,INK)
+			band(x-3,y-9,3,6,Color("ffde76"))
+			glow(x-2,y-7,11,Color("ffb455"),.67)
+			for arm in 4:
+				var a=.36+ch*.16+arm*PI/2+size*.1
+				for k in range(size+1):
+					var px=x+roundi(k*cos(a))
+					var py=y-size-roundi(k*sin(a))
+					band(px-1,py-1,3,3,INK)
+					if k>size/3:
+						for u in range(1,1+size/5):
+							band(px+int(u*sin(a)),py+int(u*cos(a)),2,2,cloth if k%8<3 else Color("fff0bd"))
+			band(x-3,y-size-3,7,7,INK)
+			band(x-1,y-size-1,3,3,Color("ffca59"))
+			for k in 13:
+				band(x-8+roundi(sin(k*1.3)*4),y+11+2*k,15-k,1,pal[6].lerp(ICE,.34-k*.019))
+		for k in 124:
+			var y=164+int(16*sin(PI*k/124))
+			band(k,y,1,2,INK)
+			if k%16 in range(2,14):
+				band(k,y+2,1,11,[Color("eb645c"),ICE,Color("32c9ae")][(k/16)%3])
+				if k%16 in [4,8,12]: band(k,y+7,1,5,Color("ffcb62"))
+	elif ch>=10:
 		# Moored mail balloons over the ropewalks.
 		for balloon in [[41,99,14],[592,92,19],[123,68,8],[460,75,9]]:
 			var x=balloon[0]
