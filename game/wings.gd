@@ -3,13 +3,17 @@
 extends "res://game/ice.gd"
 
 const CHARTS = preload("res://game/airmail.gd").CHARTS
-const REGIONS = ["Paper Strait", "Bellwater", "Clockwind Cape", "Mirror Reach"]
+const REGIONS = ["Paper Strait", "Bellwater", "Clockwind Cape", "Mirror Reach", "Wickwater", "Ember Narrows"]
+const NIGHT_START = 32
 const SEND = 4
 const SHIFT = 18
 const PLAN = (1 << SHIFT) - 1
 var slots: int
 var perches: Array[int] = []
 var bells: Dictionary = {}
+var lanterns := {}
+var goals := 0
+var relay := true
 var sea := 0
 var air_routes := {}
 var bridges := [0]
@@ -18,7 +22,7 @@ var tape_mask: int
 var wind := true
 var twin := true
 
-func _init(index: int, use_wind := true, use_twin := true):
+func _init(index: int, use_wind := true, use_twin := true, use_relay := true):
 	super(-1)
 	var chart: Array = CHARTS[index]
 	title = chart[0]
@@ -27,15 +31,24 @@ func _init(index: int, use_wind := true, use_twin := true):
 	actions = 5
 	wind = use_wind
 	twin = use_twin
+	relay = use_relay
 	tape_mask = (1 << (6 * slots)) - 1
 	read_rows(chart[1])
 	perches.append(cells.find("P"))
 	if twin and cells.contains("Q"): perches.append(cells.find("Q"))
 	for i in cells.length():
-		if cells[i] in ["~", "+", "*"]: sea |= 1 << i
+		if cells[i] in ["~", "+", "*", "F", "D"]: sea |= 1 << i
 		if cells[i] == "*":
 			bells[i] = 1 << (letters.size() + bells.size())
 			all_mail |= bells[i]
+
+	# Lit lamps (F) are permanent sources. Dark ones (D) each get a goal bit.
+	for i in cells.length():
+		if cells[i] == "F": lanterns[i] = 0
+		if cells[i] == "D":
+			lanterns[i] = all_mail + 1
+			goals |= lanterns[i]
+			all_mail |= lanterns[i]
 
 func bridge(z: int) -> int:
 	return bridges[z >> SHIFT]
@@ -54,11 +67,14 @@ func strokes(z: int) -> Array:
 func full(z: int) -> bool:
 	return ((z & PLAN) >> (6 * (slots - 1))) != 0
 
-# A flight is independent of the penguin and the previous bridge. Cache by
-# the recorded strokes so previews, animation and search share one trace.
-func flight(z: int) -> Dictionary:
+# Each bird can carry one spark. Both read the lamps as they were at launch,
+# so a newly lit lamp becomes a source on the next flight.
+func flight(z: int, mail: int = 0) -> Dictionary:
 	var tape := z & PLAN
-	if air_routes.has(tape): return air_routes[tape]
+	var key := tape | ((mail & goals) << SHIFT)
+	if air_routes.has(key): return air_routes[key]
+	var flames := []
+	var lights := 0
 	var plan := strokes(tape)
 	var paths := []
 	var lit := 0
@@ -70,6 +86,8 @@ func flight(z: int) -> Dictionary:
 		var pos := perches[k]
 		var path := [pos]
 		var ends := []
+		var sparks := [false]
+		var carrying := false
 		var turn := 0
 		var stopped := false
 		for stroke in plan:
@@ -85,34 +103,43 @@ func flight(z: int) -> Dictionary:
 				mask |= sea & (1 << pos)
 				if bells.has(pos): lit |= bells[pos]
 				if wind and cells[pos] == "+": turn += 1
+				if lanterns.has(pos):
+					var lamp: int = lanterns[pos]
+					if lamp == 0 or (relay and mail & lamp):
+						carrying = true
+					elif carrying and not (mail & lamp):
+						lights |= lamp
+						carrying = false
+				if goals: sparks.append(carrying)
 			ends.append(path.size() - 1)
 			if stopped: break
 		longest = maxi(longest, path.size() - 1)
 		paths.append(path)
+		flames.append(sparks)
 		segments.append(ends)
 	if not bridge_ids.has(mask):
 		bridge_ids[mask] = bridges.size()
 		bridges.append(mask)
 	var result := {"paths":paths, "marks":segments, "mask":mask, "bells":lit,
-		"bridge":bridge_ids[mask], "length":longest, "clipped":clipped}
-	air_routes[tape] = result
+		"lights":lights, "flames":flames, "bridge":bridge_ids[mask], "length":longest, "clipped":clipped}
+	air_routes[key] = result
 	return result
 
 func reason(s: Vector3i) -> String:
 	if not full(s.z): return "Fill the flight plan by sliding."
 	if sea & (1 << s.x): return "Skate onto solid ice before sending."
-	var trip := flight(s.z)
+	var trip := flight(s.z, s.y)
 	if trip.length == 0: return "The bird faces out to sea. Try another slide."
-	if trip.mask == bridge(s.z) and (s.y | trip.bells) == s.y:
+	if trip.mask == bridge(s.z) and (s.y | trip.bells | trip.lights) == s.y:
 		return "That flight changes nothing. Try another slide."
 	return ""
 
 func slide(s: Vector3i, d: int, trace = null) -> Vector3i:
 	if d == SEND:
 		if reason(s) != "": return s
-		var trip := flight(s.z)
+		var trip := flight(s.z, s.y)
 		s.z = trip.bridge << SHIFT
-		s.y |= trip.bells
+		s.y |= trip.bells | trip.lights
 		if trace != null: trace.append(s)
 		return s
 	var moved := super.slide(s, d, trace)

@@ -5,7 +5,9 @@ const PALETTES = [
 	["101c4e","367caa","feb18d","48ffdc","3f5c90","153463","3189a9","0d2248"],
 	["27184f","ab5286","ffd789","ff9765","815586","392f65","a15377","231944"],
 	["081536","135a82","79dddf","40ffd5","377cb0","163a64","237c98","081835"],
-	["141337","523a92","ec94ba","af7eff","544787","242054","5451a2","151338"]
+	["141337","523a92","ec94ba","af7eff","544787","242054","5451a2","151338"],
+	["090e32","1c4169","63bab5","77fac1","28556b","10254e","146169","080d27"],
+	["191547","77315f","ffa370","ffbe79","73537b","2b1c52","a95253","160d39"]
 ]
 const INK=Color("101936")
 const ICE=Color("c0efff")
@@ -177,6 +179,20 @@ func paint(ch:int,menu:bool):
 			ledge(p[0],p[1],p[2],0)
 		for p in [[6,204,96],[35,204,61],[52,206,34],[630,244,117],[594,244,55],[610,245,79],[13,313,66],[617,340,72],[579,340,39]]:
 			pine(p[0],p[1],p[2],INK,true)
+	if ch>=4:
+		# Little fishing skiffs following the lights back to port.
+		for boat in [[48,157],[568,189],[91,245],[462,197]]:
+			var x=boat[0]
+			var y=boat[1]
+			for j in 5: band(x-13+j,y+j,27-2*j,1,INK)
+			band(x-10,y,21,1,Color("d16944"))
+			band(x-1,y-19,2,20,INK)
+			for j in 10: band(x+1,y-17+j,1+j,1,peak_color())
+			band(x-6,y-5,4,5,INK)
+			band(x-5,y-4,2,3,Color("fff399"))
+			glow(x-5,y-3,13,Color("ffb549"),.74)
+			for j in 9:
+				band(x-8+int(sin(j*2)*3),y+7+j*2,8-j/2,1,img.get_pixel(x,y+8).lerp(Color("ffb244"),.65-j*.06))
 	return ImageTexture.create_from_image(img)
 
 func peak_color():

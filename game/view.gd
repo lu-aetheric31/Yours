@@ -108,29 +108,34 @@ func main_menu(t):
 	star(54,49,4,SNOW)
 	star(260,131,4,SUN)
 	star(271,117,2,SNOW)
-	var names=["Coast route","Route book","Daily post","Settings","Field guide","Quit","Paper wings"]
-	for i in [6,0,1,2,3,4,5]:
-		var y=157 if i==6 else 190+i*27
+	var names=["Coast route","Route book","Daily post","Settings","Field guide","Quit","Paper wings","Night shift"]
+	for i in [6,7,0,1,2,3,4,5]:
+		var y=153+posmod(i-6,8)*25
 		var active=i==cursor
 		var x=62+(4 if active else 0)
-		hits[i]=Rect2(56,y-1,203,27)
+		hits[i]=Rect2(56,y-1,203,25)
 		if active:
-			slab(x-2,y-2,193,28,NIGHT,4)
-			slab(x,y,189,25,Color("c86434"),3)
+			slab(x-2,y-2,193,27,NIGHT,4)
+			slab(x,y,189,23,Color("c86434"),3)
 			slab(x,y,189,22,GOLD,3)
 			rect(x+3,y,183,2,SUN)
 			if i==6: glider(Vector2(x+19,y+11),.85,t,false,0)
+			elif i==7: lantern(Vector2(x+18,y+11),true,.70)
 			else: blit(sprites.mail,x+10,y+6)
 			label(names[i],x+35,y+4,NIGHT,2)
 		else:
-			slab(x,y,189,23,Color(NIGHT,.76),3)
+			slab(x,y,189,22,Color(NIGHT,.76),3)
 			label(names[i],x+35,y+5,PALE,2)
 			if i==6: glider(Vector2(x+19,y+11),.85,t,false,0)
+			elif i==7: lantern(Vector2(x+18,y+11),true,.70)
 			else: star(x+19,y+11,2,Color("5b9aca"))
-	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird"]
+	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea"]
 	slab(290,324,325,24,Color(NIGHT,.86),3)
 	label(blurb[cursor],302,333,PALE)
-	if cursor==6 or cursor==0:
+	if cursor==7:
+		label("%02d / 16"%(book.night_route-Wings.NIGHT_START+1),602,333,GOLD,1,2)
+		lantern(Vector2(354,248),true,2.2)
+	elif cursor==6 or cursor==0:
 		var n=book.wing_route+1 if cursor==6 else book.route+1
 		label("%02d / %02d"%[n,32 if cursor==6 else 40],602,333,GOLD,1,2)
 
@@ -237,7 +242,7 @@ func board(t):
 	if hint>=0 and hint<4 and trail.is_empty():
 		var to=pos+Vector2(Ice.DIR[hint])*(24+roundf(sin(t*6)*2))
 		arrow(to,hint)
-	elif wing_mode and number==0 and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
+	elif wing_mode and number in [0,32] and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
 		arrow(pos+Vector2(20+roundf(sin(t*5)*2),0),0)
 	elif not wing_mode and number==0 and inputs=="" and page=="play":
 		for d in [0,3]: arrow(pos+Vector2(Ice.DIR[d])*(27+roundf(sin(t*5)*2)),d)
@@ -247,7 +252,7 @@ func board(t):
 func play_hud():
 	slab(10,8,302,30,Color(NIGHT,.88),4)
 	label(Wings.REGIONS[chapter] if wing_mode else (Ice.DISTRICTS[chapter] if not daily else day),22,12,CYAN,1,0,2)
-	label(("%02d "%(number+1) if not daily else "")+ice.title,22,21,SNOW,2)
+	label(("%02d "%(local_number()+1) if not daily else "")+ice.title,22,21,SNOW,2)
 	slab(323,8,256,30,Color(NIGHT,.88),4)
 	blit(sprites.mail,334,17)
 	label("%d/%d"%[count_mail(),ice.letters.size()],357,16,GOLD,2)
@@ -382,7 +387,7 @@ func settings():
 func pause_panel():
 	if wing_mode:
 		panel(191,48,258,264)
-		title_text("Paper wings",320,73,SNOW,2,1)
+		title_text(flight_name(),320,73,SNOW,2,1)
 		for i in 6:
 			option(i,["Resume","Restart route","Settings","Flight book","Main menu","How to fly"][i],219,106+i*32,202)
 		return

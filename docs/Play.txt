@@ -1,4 +1,4 @@
-FLOE POST   /   1.1.0
+FLOE POST   /   1.2.0
 
 PAPER WINGS
 Skate a route for a paper bird. Each slide records its direction and
@@ -23,6 +23,17 @@ Collect every envelope, ring all the bells and reach the red mailbox.
 Each slide and each flight costs one move. Match par for a gold stamp.
 There is no time limit. Pause for How to Fly or open the Flight Book.
 After a delivery, Watch Replay shows the route you just took.
+
+NIGHT SHIFT
+Start these 16 deliveries straight from the title screen. Send a bird
+over a glowing lamp to pick up a spark. It lights the first dark lamp
+the bird reaches. The new lamp can supply sparks on your next flight.
+Each bird can carry one spark at a time. Gold dots show where the spark
+will travel. Look for a star over a lamp to see which one will light.
+
+Across Wickwater and Ember Narrows, the lamps stay lit as paper bridges
+change. Light every lamp, collect every letter and reach the red mailbox.
+Your Night Shift progress saves separately from the other campaigns.
 
 COAST ROUTE
 Take on the original 40 deliveries. Water, rocks, docks and mailboxes

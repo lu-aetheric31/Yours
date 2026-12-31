@@ -44,7 +44,7 @@ function drawBoard(){
  slab(x-12,y+9,24,5,"#539fc5");
  pic("bird"+profile.coat,x-11,y-22);
  if (!anim && hint>=0 && hint<4) arrow(x+dirs[hint]*24,y+dys[hint]*24,hint);
- else if (!anim && ice.wings && level===0 && !replay && (moves===""||moves==="04"))
+ else if (!anim && ice.wings && localLevel()===0 && !replay && (moves===""||moves==="04"))
    arrow(x+20+Math.sin(t*5)*2,y,0);
  if (page==="play" || page==="replay") drawHUD();
 }
@@ -52,7 +52,7 @@ function drawBoard(){
 function drawHUD() {
   slab(10,8,302,30,"#101936eb");
   label(daily?day:(ice.wings?DATA.regions:coasts)[chapter],22,12,C.cyan);
-  label((daily?"":two(level+1)+" ")+ice.name,22,21,C.snow,2);
+  label((daily?"":two(localLevel()+1)+" ")+ice.name,22,21,C.snow,2);
   slab(323,8,256,30,"#101936eb");
   pic("mail",334,17);
   const letters=Object.values(ice.letters);
@@ -78,7 +78,8 @@ function drawHUD() {
   ["Undo","Restart","Hint","Pause"].forEach((v,i)=>button(i+4,keys[i]+"  "+v,101+i*111,326,105,22));
 }
 
-const menuNames=["Paper wings","Coast route","Route book","Daily post","Settings","Field guide"];
+const menuNames=["Paper wings","Coast route","Route book","Daily post","Settings","Field guide","Night shift"];
+const menuOrder=[0,6,1,2,3,4,5];
 function menu() {
   sprite(102,62,204,124,160,86);
   star(54,49,4,C.snow); star(260,131,4,C.sun); star(271,117,2,C.snow);
@@ -90,34 +91,42 @@ function menu() {
   }
   glider(386,88+Math.sin(t*2)*5,0,3);
   star(421,56+Math.cos(t*2)*3,3,C.sun);
-  menuNames.forEach((name,i)=>{
-    const active=i===cursor, x=62+(active?4:0), y=157+i*31;
-    hits.push({id:i,x:56,y:y-1,w:203,h:29});
+  menuOrder.forEach((i,row)=>{
+    const name=menuNames[i];
+    const active=i===cursor, x=62+(active?4:0), y=154+row*28;
+    hits.push({id:i,x:56,y:y-1,w:203,h:28});
     slab(x-1,y-1,191,27,C.night);
     if (active) slab(x,y,189,25,"#c86434");
     slab(x,y,189,23,active?C.gold:C.deep);
     if (!i) glider(x+18,y+12,0,.85);
+    else if (i===6) lantern(x+18,y+11,true,.7);
     else if (active) pic("mail",x+10,y+6);
     else star(x+19,y+11,2,C.fade);
     label(name,x+35,y+5,active?C.night:C.snow,2);
   });
   const desc=["Fold your slides into a bird","40 classic deliveries","Replay a coast route",
-    "One puzzle a day","Sound, motion and colors","Learn the ice"];
+    "One puzzle a day","Sound, motion and colors","Learn the ice","Carry sparks across the sea"];
   slab(290,324,325,24,"#101936ee");
   label(desc[cursor],302,333,C.snow);
+  if (cursor===6) {
+    lantern(354,248,true,2.2);
+    label(two(profile.nightRoute+1)+" / 16",602,333,C.gold,1,2);
+  }
   if (cursor<2) label(two(1+(cursor?profile.route:profile.wingRoute))+(cursor?" / 40":" / 32"),602,333,C.gold,1,2);
 }
 
 function bookView() {
   const flying=page==="flights", per=flying?8:10, cols=per/2;
-  const records=flying?profile.wingBest:profile.best, book=flying?charts:routes;
+  const records=isNight()?profile.nightBest:flying?profile.wingBest:profile.best;
+  const book=isNight()?charts.slice(NIGHT_START):flying?charts:routes;
+  const local=chapter%4, pages=records.length/per;
   panel(80,34,480,292);
-  label(flying?"Flight book   /   Paper wings":"Route book   /   Coast route",320,52,C.cyan,1,1);
+  label(flying?"Flight book   /   "+flightTitle():"Route book   /   Coast route",320,52,C.cyan,1,1);
   label((flying?DATA.regions:coasts)[chapter],320,73,C.snow,2,1);
   button(11,"<",108,67,33); button(12,">",499,67,33);
-  for (let i=0;i<4;i++) rect(296+i*14,99,9,3,i===chapter?C.gold:C.blue);
+  for (let i=0;i<pages;i++) rect(323-pages*7+i*14,99,9,3,i===local?C.gold:C.blue);
   for (let j=0;j<per;j++) {
-    const n=chapter*per+j, x=107+j%cols*436/cols, y=114+Math.floor(j/cols)*56;
+    const n=local*per+j, x=107+j%cols*436/cols, y=114+Math.floor(j/cols)*56;
     const w=436/cols-10, cx=x+w/2, locked=n>unlocked(records);
     hits.push({id:j,x,y,w,h:45});
     slab(x-2,y-2,w+4,50,cursor===j?C.gold:C.night,4);
@@ -128,7 +137,7 @@ function bookView() {
     else pic("mail",cx-8,y+27);
   }
   if (cursor<per) {
-    const n=chapter*per+cursor;
+    const n=local*per+cursor;
     let line=book[n][0]+"  /  Par "+book[n][2]+(records[n]?"  /  Best "+records[n]:"");
     if (n>unlocked(records)) line="Complete "+(flying?"flight ":"route ")+two(n)+" to open this letter.";
     label(line,320,231,C.sun,1,1);
@@ -139,7 +148,7 @@ function bookView() {
 }
 
 function receipt() {
-  const best=daily?profile.daily[day]:(ice.wings?profile.wingBest:profile.best)[level];
+  const best=daily?profile.daily[day]:(isNight()?profile.nightBest:ice.wings?profile.wingBest:profile.best)[localLevel()];
   const last=!daily && (level+1)%(ice.wings?8:10)===0;
   panel(155,54,330,ice.wings?265:237);
   if (ice.wings) glider(320,103,0,2.4);
@@ -178,6 +187,10 @@ function guide() {
     ["Stars","Enter one to land on its twin."],
     ["Stamps","Match par to earn a gold stamp."],
     ["Tools","Z undo   H hint   R restart   Esc pause"]];
+  if (flying && isNight()) {
+    tips[5]=["Lamps","Fly from a lit lamp to a dark one."];
+    tips[8]=["Sparks","New lamps supply sparks on later flights."];
+  }
   tips.forEach(([key,line],i)=>{
     const y=78+i*23;
     if (!(i%2)) slab(100,y-6,440,19,C.night);
@@ -188,7 +201,7 @@ function guide() {
 function draw() {
   ctx.imageSmoothingEnabled=false; rect(0,0,W,H,C.night);
   const title=page==="menu" || page==="guide" || (page==="settings" && from==="menu");
-  pic("coast"+(title?4:chapter),0,0);
+  pic(!title && isNight()?"night"+(chapter-4):"coast"+(title?4:chapter),0,0);
   for (let i=0;i<65;i++) {
     const x=(i*269+t*(8+i%8))%640, y=(i*61+t*(9+i%5*2))%360;
     rect(x,y,1+(i%7===0?1:0),1,"#ffffff88");
@@ -204,7 +217,7 @@ function draw() {
     case "guide": case "how": guide(); break;
     case "pause": {
       panel(191,48,258,264);
-      label(ice.wings?"Paper wings":"Paused",320,73,C.snow,2,1);
+      label(ice.wings?flightTitle():"Paused",320,73,C.snow,2,1);
       const rows=["Resume","Restart","Settings",ice.wings?"Flight book":"Route book","Main menu"];
       if (ice.wings) rows.push("How to fly");
       rows.forEach((v,i)=>button(i,v,219,106+i*32,202));

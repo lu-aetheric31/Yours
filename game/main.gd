@@ -31,20 +31,21 @@ func _ready():
 # Also works in an exported build, where external test scripts are unavailable.
 func check_delivery():
 	await get_tree().create_timer(.35).timeout
-	choose(6)
-	choose(0)
-	for dir in [0,4,0]:
-		direction(dir)
-		while not trail.is_empty(): await get_tree().process_frame
-	while win_timer>0: await get_tree().process_frame
-	if page!="complete" or book.wing_gold()!=1:
-		push_error("Delivery check failed")
-		get_tree().quit(1)
-		return
-	print("Floe Post delivery check passed")
-	await get_tree().create_timer(.3).timeout
-	choose(2)
-	escape()
+	for mode in [6,7]:
+		choose(mode)
+		choose(0)
+		for dir in [0,4,0]:
+			direction(dir)
+			while not trail.is_empty(): await get_tree().process_frame
+		while win_timer>0: await get_tree().process_frame
+		if page!="complete" or book.wing_gold(mode==7)!=1:
+			push_error("Delivery check failed")
+			get_tree().quit(1)
+			return
+		await get_tree().create_timer(.3).timeout
+		choose(2)
+		escape()
+	print("Floe Post delivery check passed for Paper Wings and Night Shift")
 	choose(5)
 
 func configure():
@@ -64,8 +65,12 @@ func go(screen,selection=0):
 	if page!="play": notice=""
 	queue_redraw()
 
+func flight_page(step):
+	chapter=4+posmod(chapter-4+step,2) if chapter>=4 else posmod(chapter+step,4)
+
 func open_wings(idx:int, resume=false):
-	if idx%8==0 and not book.wing_best[idx] and not (resume and book.wing_route==idx and book.wing_path):
+	var continuing=(book.night_route==idx and book.night_path) if idx>=Wings.NIGHT_START else (book.wing_route==idx and book.wing_path)
+	if idx%8==0 and not book.wing_best[idx] and not (resume and continuing):
 		chapter=idx/8
 		number=idx
 		wing_mode=true
@@ -100,8 +105,9 @@ func level(idx:int, resume=false, wings=false):
 	facing=false
 	hint=-1
 	bump=0
-	if resume and not daily and (book.wing_route if wings else book.route)==idx:
-		var saved=book.wing_path if wings else book.path
+	var route=(book.night_route if night_shift() else book.wing_route) if wings else book.route
+	if resume and not daily and route==idx:
+		var saved=(book.night_path if night_shift() else book.wing_path) if wings else book.path
 		for ch in saved:
 			if ch not in ("01234" if wings else "0123"): break
 			var next=ice.slide(state,int(ch))
@@ -114,7 +120,10 @@ func level(idx:int, resume=false, wings=false):
 
 func remember():
 	if daily: return
-	if wing_mode:
+	if night_shift():
+		book.night_route=number
+		book.night_path=inputs
+	elif wing_mode:
 		book.wing_route=number
 		book.wing_path=inputs
 	else:
@@ -209,8 +218,14 @@ func finish():
 	var best=mini(steps,old_best) if old_best>0 else steps
 	if wing_mode:
 		book.wing_best[number]=best
-		book.wing_route=book.wing_unlocked() if not book.wing_best[31] else mini(31,number+1)
-		book.wing_path=""
+		var last=Wings.CHARTS.size()-1 if night_shift() else Wings.NIGHT_START-1
+		var next=book.wing_unlocked(night_shift()) if not book.wing_best[last] else mini(last,number+1)
+		if night_shift():
+			book.night_route=next
+			book.night_path=""
+		else:
+			book.wing_route=next
+			book.wing_path=""
 	elif daily:
 		book.daily[day]=best
 	else:
@@ -284,7 +299,9 @@ func arrive():
 		for i in ice.bells:
 			if (old.y ^ state.y) & ice.bells[i]: burst(center(i),GOLD,14)
 		sound.play("chime" if old.y!=state.y else "land")
-		for path in ice.flight(old.z).paths: burst(center(path.back()),FOAM,7)
+		for pos in ice.lanterns:
+			if (old.y ^ state.y) & ice.lanterns[pos]: burst(center(pos),SUN,18)
+		for path in ice.flight(old.z,old.y).paths: burst(center(path.back()),FOAM,7)
 	elif old.y!=state.y:
 		burst(center(state.x),GOLD,10)
 		sound.play("pickup",.94+count_mail()*.08)
@@ -310,7 +327,8 @@ func arrive():
 			note("No path left. Undo a move or restart.")
 			note_time=INF
 		elif wing_mode and state.x==ice.post:
-			note("Ring every bell and collect the mail." if ice.bells else "Collect the mail before delivering.")
+			if night_shift(): note("Light every lantern and collect the mail.")
+			else: note("Ring every bell and collect the mail." if ice.bells else "Collect the mail before delivering.")
 		elif state.x==ice.post: note("Pick up every letter before delivering.")
 		if heading!=4:
 			sound.play("land")
@@ -337,23 +355,24 @@ func choose(id):
 				4: go("guide")
 				5: leave()
 				6: open_wings(book.wing_route,true)
+				7: open_wings(book.night_route,true)
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
 		"flights":
-			if id==8: go("menu",6)
+			if id==8: go("menu",7 if night_shift() else 6)
 			elif id in [9,10]:
-				chapter=posmod(chapter+(1 if id==10 else -1),4)
+				flight_page(1 if id==10 else -1)
 				cursor=0
-			elif chapter*8+id<=book.wing_unlocked():
+			elif chapter*8+id<=book.wing_unlocked(night_shift()):
 				var idx=chapter*8+id
-				open_wings(idx,idx==book.wing_route)
+				open_wings(idx,idx==(book.night_route if night_shift() else book.wing_route))
 			else: sound.play("deny")
 		"how":
 			go("pause",5)
 		"replay": end_replay()
 		"airletter":
-			if number==31: go("menu",6)
+			if number in [Wings.NIGHT_START-1,Wings.CHARTS.size()-1]: go("menu",7 if night_shift() else 6)
 			else: open_wings(number+1)
 		"play":
 			match id:
@@ -390,7 +409,7 @@ func choose(id):
 					else:
 						chapter=book.route/10
 						go("map",book.route%10)
-				4: go("menu",6 if wing_mode else 0)
+				4: go("menu",(7 if night_shift() else 6) if wing_mode else 0)
 				5: if wing_mode: go("how")
 		"guide":
 			if id==0: go("credits")
@@ -428,7 +447,7 @@ func escape():
 			if win_timer<=0: go("pause")
 		"map": go("menu",1)
 		"brief": choose(1)
-		"flights": go("menu",6)
+		"flights": go("menu",7 if night_shift() else 6)
 		"how": go("pause",5)
 		"airletter": go("flights",number%8)
 		"settings": choose(5)
@@ -449,10 +468,10 @@ func direction(d):
 				else: cursor=8
 			elif cursor<8:
 				if cursor%4==0 and diff<0:
-					chapter=posmod(chapter-1,4)
+					flight_page(-1)
 					cursor+=3
 				elif cursor%4==3 and diff>0:
-					chapter=(chapter+1)%4
+					flight_page(1)
 					cursor-=3
 				else: cursor+=diff
 		elif page=="map":
@@ -470,7 +489,7 @@ func direction(d):
 				else: cursor+=diff
 			elif book.best[chapter*10+9]: cursor=13 if cursor==10 else 10
 		else:
-			var count={"menu":7,"brief":2,"guide":2,"settings":6,"pause":6 if wing_mode else 5,"complete":4 if wing_mode else (2 if daily else 3)}.get(page,1)
+			var count={"menu":8,"brief":2,"guide":2,"settings":6,"pause":6 if wing_mode else 5,"complete":4 if wing_mode else (2 if daily else 3)}.get(page,1)
 			cursor=posmod(cursor+diff,count)
 		sound.play("tick",.85)
 

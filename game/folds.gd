@@ -95,3 +95,33 @@ func roost(p,mirror):
 		rect(p.x+11*j-1,p.y-7,2,14,c)
 		rect(p.x-9,p.y+8*j-1,18,2,c)
 	facet([p.x-7,p.y+4,p.x,p.y-4,p.x+7,p.y+4],c)
+
+# A brass oil lantern. Lit lamps have a bright teardrop, dark ones have
+# blue glass and a visible wick so the state also reads without color.
+func lantern(p,lit,scale_factor=1.0):
+	draw_set_transform(p.round(),0,Vector2.ONE*scale_factor)
+	if lit:
+		for r in [20,16,13]:
+			slab(-r,-r,2*r,2*r,Color(GOLD,.13),int(r*.55))
+	slab(-5,-15,11,10,NIGHT,3)
+	slab(-3,-13,7,7,GOLD if lit else FADE,2)
+	rect(-1,-11,3,4,NIGHT)
+	slab(-9,-10,19,21,NIGHT,3)
+	slab(-11,-8,23,5,NIGHT,2)
+	slab(-10,7,21,6,NIGHT,2)
+	slab(-7,-6,15,14,Color("f87c26") if lit else BLUE,2)
+	slab(-5,-5,11,12,GOLD if lit else Color("527ebe"),2)
+	rect(-7,-8,15,3,Color("cd6735") if lit else Color("6994b5"))
+	rect(-4,-8,8,1,SUN if lit else CYAN)
+	rect(-7,9,15,2,Color("e48133") if lit else FADE)
+	if lit:
+		rect(-2,0,6,6,SUN)
+		rect(-1,-2,4,7,SNOW)
+		rect(1,-4,2,3,SNOW)
+		rect(-6,-3,2,6,SUN)
+	else:
+		rect(-5,-4,2,5,CYAN)
+		rect(-3,-4,2,2,CYAN)
+		rect(0,2,2,4,NIGHT)
+		rect(-4,5,10,2,NIGHT)
+	draw_set_transform(Vector2.ZERO)

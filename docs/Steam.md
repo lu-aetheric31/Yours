@@ -4,7 +4,7 @@
 
 **Short description**
 
-Skate a flight path for an origami bird. It copies your turns and folds a bridge across the sea. Send it again and the old bridge disappears. Deliver the mail in 72 cozy puzzles with a little penguin and a very clever sheet of paper.
+Skate a flight path for an origami bird. It copies your turns and folds a bridge across the sea. Send it again and the old bridge disappears. Deliver the mail in 88 cozy puzzles with a little penguin and a very clever sheet of paper.
 
 **About the game**
 
@@ -14,11 +14,13 @@ Your next delivery is on the other side of the bay. The only way across is to wr
 
 **Give one set of directions to two birds.** Over 32 Paper Wings puzzles, ring bells in the fog, catch a wind that bends the rest of your flight and guide a pair of birds that disagree on which way is east. Every eight deliveries, someone writes back.
 
+**Bring the boats home.** In 16 Night Shift puzzles, the fishing fleet has lost sight of shore. Guide a paper bird through a glowing lantern and carry its spark to a dark one. Your next flight can pick up a spark from the light you just made.
+
 **Take the coast route.** There are 40 more deliveries on cracking ice, wooden docks and star tunnels, plus a daily puzzle you can play offline.
 
 - See the flight path and the tiles you'll lose before you send.
 - Take your time, undo a whole flight or ask for a hint from where you stand.
-- Watch a replay of your Paper Wings delivery.
+- Watch a replay of a Paper Wings or Night Shift delivery.
 - Earn gold stamps and unlock new hats and scarves.
 
 **Suggested tags**
@@ -41,7 +43,7 @@ Before a public release, test installation, launch, saving, controllers and reso
 
 ## Store artwork
 
-The [store folder](store) includes main, small, header and vertical capsules and eight 1920 × 1080 gameplay captures. Lead with [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
+The [store folder](store) includes main, small, header and vertical capsules and ten 1920 × 1080 gameplay captures. Lead with [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
 
 ## Suggested content survey disclosure
 

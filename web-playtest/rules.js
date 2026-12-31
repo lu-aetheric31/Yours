@@ -1,6 +1,6 @@
 "use strict";
 // Keep the Godot action order. State = tile, mail + bells, damage/bridge, recent strokes.
-const routes = DATA.routes, charts = DATA.charts, SEND = 4;
+const routes = DATA.routes, charts = DATA.charts, SEND = 4, NIGHT_START = 32;
 const dirs = [1,0,-1,0], dys = [0,1,0,-1];
 const coasts = ["Driftwood Bay","Ember Inlet","Glass Strait","Starfall Sound"];
 let ice;
@@ -18,9 +18,15 @@ function make(idx, mirror=0, wings=false) {
     if (c==="O") tunnels.push(i);
   });
   [...cells].forEach((c,i) => { if (c==="*") bells[i] = 1 << count++ });
+  const lanterns={};
+  let goals=0;
+  [...cells].forEach((c,i)=>{
+    if (c==="F") lanterns[i]=0;
+    if (c==="D") { lanterns[i]=1<<count++; goals|=lanterns[i] }
+  });
   // A chart can have more than 32 cells. Use a full-width bit per water tile.
-  const sea = [...cells].map((c,i) => "~*+".includes(c) ? 1n << BigInt(i) : 0n);
-  return {name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,
+  const sea = [...cells].map((c,i) => "~*+FD".includes(c) ? 1n << BigInt(i) : 0n);
+  return {name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,lanterns,goals,
     start:cells.indexOf("S"), post:cells.indexOf("M"), w:rows[0].length, h:rows.length,
     all:(1<<count)-1, perches:["P","Q"].map(c=>cells.indexOf(c)).filter(i=>i>=0),
     tapeMask:(1<<(6*slots))-1, flights:new Map(), solutions:new Map()};
@@ -35,14 +41,19 @@ function adjacent(p,d) {
 
 // A stroke stores direction in two bits and length in four. Cache the complete
 // prediction so flight paths, bridge placement, replays and hints agree.
-function flight(tape) {
-  if (ice.flights.has(tape)) return ice.flights.get(tape);
+function flight(tape,mail=0) {
+  // New lights supply sparks only from the following launch onwards.
+  const key=tape|((mail&ice.goals)<<18);
+  if (ice.flights.has(key)) return ice.flights.get(key);
+  const flames=[];
+  let lights=0;
   const plan=[], paths=[], marks=[];
   for (let n=tape; n; n>>=6) plan.unshift([n&3,(n&63)>>2]);
   let mask=0n, bells=0, length=0, clipped=false;
   ice.perches.forEach((start,k) => {
     const path=[start], ends=[];
-    let p=start, turn=0;
+    let p=start, turn=0, carrying=false;
+    const sparks=[false];
     strokes: for (const [dir,steps] of plan) {
       const base=k===0 ? dir : 2-dir;
       for (let i=0;i<steps;i++) {
@@ -52,24 +63,31 @@ function flight(tape) {
         mask |= ice.sea[p];
         bells |= ice.bells[p] || 0;
         if (ice.cells[p]==="+") turn++;
+        const lamp=ice.lanterns[p];
+        if (lamp!==undefined) {
+          if (!lamp || (mail&lamp)) carrying=true;
+          else if (carrying) { lights|=lamp; carrying=false }
+        }
+        if (ice.goals) sparks.push(carrying);
       }
       ends.push(path.length-1);
     }
     length=Math.max(length,path.length-1);
     paths.push(path);
+    flames.push(sparks);
     marks.push(ends);
   });
-  const trip={plan,paths,marks,mask,bells,length,clipped};
-  ice.flights.set(tape,trip);
+  const trip={plan,paths,marks,mask,bells,lights,flames,length,clipped};
+  ice.flights.set(key,trip);
   return trip;
 }
 
 function reason([p,mail,bridge,tape]) {
   if (!(tape >> (6*(ice.slots-1)))) return "Fill the flight plan by sliding.";
   if (ice.sea[p]) return "Skate onto solid ice before sending.";
-  const trip=flight(tape);
+  const trip=flight(tape,mail);
   if (!trip.length) return "The bird faces out to sea. Try another slide.";
-  if (bridge===trip.mask && (mail|trip.bells)===mail) return "That flight changes nothing. Try another slide.";
+  if (bridge===trip.mask && (mail|trip.bells|trip.lights)===mail) return "That flight changes nothing. Try another slide.";
   return "";
 }
 
@@ -77,7 +95,7 @@ function slide(s,d,trace) {
   let [p,mail,b,tape=0]=s;
   if (d===SEND) {
     if (!ice.wings || reason(s)) return s;
-    const trip=flight(tape), result=[p,mail|trip.bells,trip.mask,0];
+    const trip=flight(tape,mail), result=[p,mail|trip.bells|trip.lights,trip.mask,0];
     if (trace) trace.push(result);
     return result;
   }

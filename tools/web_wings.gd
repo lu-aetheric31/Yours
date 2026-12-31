@@ -18,11 +18,16 @@ class Sheet extends "res://game/view.gd":
 		for j in 12:
 			spinner(Vector2(18+36*j,248),j*PI/12/.7)
 		arrow(Vector2(330,104),0)
+		lantern(Vector2(370,150),true)
+		lantern(Vector2(418,150),false)
 
 func _initialize():
 	call_deferred("render_sheet")
 
 func render_sheet():
+	for i in [4,5]:
+		var plate=preload("res://game/coast.gd").new().paint(i,false)
+		plate.get_image().save_png("res://web-playtest/night%d.png"%(i-4))
 	root.transparent_bg=true
 	var sheet=Sheet.new()
 	root.add_child(sheet)

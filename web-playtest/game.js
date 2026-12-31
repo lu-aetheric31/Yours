@@ -30,11 +30,12 @@ const profileKey="floe-post-web";
 let persistent=true;
 function loadProfile() {
   const data={best:Array(40).fill(0),coat:0,route:0,moves:"",daily:{},
-    wingBest:Array(32).fill(0),wingRoute:0,wingMoves:""};
+    wingBest:Array(32).fill(0),wingRoute:0,wingMoves:"",
+    nightBest:Array(16).fill(0),nightRoute:0,nightMoves:""};
   try {
     const saved=JSON.parse(localStorage.getItem(profileKey));
     if (saved && typeof saved==="object") {
-      for (const [scores,route,path] of [["best","route","moves"],["wingBest","wingRoute","wingMoves"]]) {
+      for (const [scores,route,path] of [["best","route","moves"],["wingBest","wingRoute","wingMoves"],["nightBest","nightRoute","nightMoves"]]) {
         const old=saved[scores];
         if (!Array.isArray(old) || old.length!==data[scores].length) continue;
         data[scores]=old.map(x=>Number.isSafeInteger(x)&&x>0?x:0);
@@ -58,7 +59,7 @@ function unlocked(scores) {
   return next===-1 ? scores.length-1 : next;
 }
 function stamps(scores,book) { return scores.filter((n,i)=>n && n<=book[i][2]).length }
-function gold() { return stamps(profile.best,routes)+stamps(profile.wingBest,charts) }
+function gold() { return stamps(profile.best,routes)+stamps(profile.wingBest,charts)+stamps(profile.nightBest,charts.slice(NIGHT_START)) }
 function outfits() { return 1+[3,10,20,40].filter(n=>gold()>=n).length }
 
 let page="menu", cursor=0, hits=[], chapter=0, level=0, day="", daily=false;
@@ -69,7 +70,18 @@ function go(screen,selection=0) {
   canvas.style.cursor="default";
 }
 function note(text) { message=text; until=performance.now()+4500 }
+function isNight() { return chapter>=4 }
+function localLevel() { return isNight()?level-NIGHT_START:level }
+function flightTitle() { return isNight()?"Night shift":"Paper wings" }
 function openWings(idx,resume=false) {
+  if (idx>=NIGHT_START) {
+    const n=idx-NIGHT_START;
+    if (n%8===0 && !profile.nightBest[n] && !(resume && n===profile.nightRoute && profile.nightMoves)) {
+      level=idx; chapter=idx/8; daily=false;
+      go("brief");
+    } else start(idx,resume,true);
+    return;
+  }
   const continuing=resume && idx===profile.wingRoute && profile.wingMoves;
   if (idx%8===0 && !profile.wingBest[idx] && !continuing) {
     level=idx; chapter=idx/8; daily=false;
@@ -90,8 +102,10 @@ function start(idx,resume=false,wings=false) {
   level=idx; ice=make(idx,mirror,wings);
   state=initial(); past=[]; moves=""; anim=null; replay=null;
   hint=-1; message=""; newOutfit=false;
-  if (resume && !daily && (wings?profile.wingRoute:profile.route)===idx) {
-    for (const ch of wings?profile.wingMoves:profile.moves) {
+  const current=isNight()?profile.nightRoute:wings?profile.wingRoute:profile.route;
+  if (resume && !daily && current===localLevel()) {
+    const saved=isNight()?profile.nightMoves:wings?profile.wingMoves:profile.moves;
+    for (const ch of saved) {
       if (!(wings?"01234":"0123").includes(ch)) break;
       const next=slide(state,+ch);
       if (next===state || won(next)) break;
@@ -103,7 +117,8 @@ function start(idx,resume=false,wings=false) {
 function restart() { start(daily?-1:level,false,ice.wings) }
 function remember() {
   if (daily || replay) return;
-  if (ice.wings) { profile.wingRoute=level; profile.wingMoves=moves }
+  if (isNight()) { profile.nightRoute=localLevel(); profile.nightMoves=moves }
+  else if (ice.wings) { profile.wingRoute=level; profile.wingMoves=moves }
   else { profile.route=level; profile.moves=moves }
   save();
 }
@@ -116,7 +131,7 @@ function push(d) {
   }
   if (!replay) past.push(state);
   moves+=d; hint=-1; message=""; remember();
-  const trip=d===SEND ? flight(state[3]) : null;
+  const trip=d===SEND ? flight(state[3],state[1]) : null;
   anim={trace,trip,at:0,elapsed:0,duration:trip?180+115*trip.length:82};
   beep(trip ? 740 : 300+d*45, trip ? .18 : .12);
 }
@@ -124,10 +139,11 @@ function finish() {
   const n=moves.length, before=outfits();
   if (daily) profile.daily[day]=Math.min(profile.daily[day]||Infinity,n);
   else {
-    const scores=ice.wings?profile.wingBest:profile.best;
-    scores[level]=Math.min(scores[level]||Infinity,n);
-    const next=scores.includes(0)?unlocked(scores):Math.min(scores.length-1,level+1);
-    if (ice.wings) { profile.wingRoute=next; profile.wingMoves="" }
+    const scores=isNight()?profile.nightBest:ice.wings?profile.wingBest:profile.best;
+    scores[localLevel()]=Math.min(scores[localLevel()]||Infinity,n);
+    const next=scores.includes(0)?unlocked(scores):Math.min(scores.length-1,localLevel()+1);
+    if (isNight()) { profile.nightRoute=next; profile.nightMoves="" }
+    else if (ice.wings) { profile.wingRoute=next; profile.wingMoves="" }
     else { profile.route=next; profile.moves="" }
   }
   newOutfit=outfits()>before;
@@ -146,7 +162,7 @@ function arrive() {
   }
   if (won(state)) { finish(); return }
   if (solve(state)===null) note("No path left. Undo a move or restart.");
-  else if (state[0]===ice.post) note(Object.keys(ice.bells).length?
+  else if (state[0]===ice.post) note(isNight()?"Light every lantern and collect the mail.":Object.keys(ice.bells).length?
     "Ring all the bells and collect every letter.":"Collect every letter before delivering.");
   if (pending>=0) { const d=pending; pending=-1; push(d) }
 }

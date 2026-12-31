@@ -15,7 +15,7 @@ func snap(file):
 	await RenderingServer.frame_post_draw
 	var picture=root.get_texture().get_image()
 	picture.save_png(dest+file+".png")
-	var store={"plan2-1":"paper-wings","twin-flight":"twin-flight","plan31-2":"mirror-reach"}
+	var store={"plan2-1":"paper-wings","twin-flight":"twin-flight","plan31-2":"mirror-reach","night-sparks":"night-shift","plan45-2":"lantern-relay"}
 	if file in store:
 		picture.resize(1920,1080,Image.INTERPOLATE_NEAREST)
 		picture.save_png("res://docs/store/"+store[file]+".png")
@@ -72,6 +72,28 @@ func run():
 		if n==31:
 			g.choose(0)
 			await snap("final")
+	g.go("menu",7)
+	await snap("night-menu")
+	g.choose(7)
+	await snap("night-brief")
+	g.choose(1)
+	await snap("night-book")
+	for n in [32,34,38,40,45,47]:
+		g.level(n,false,true)
+		var cast=0
+		for key in g.ice.route_from(g.state):
+			if key=="4":
+				cast+=1
+				await snap("plan%d-%d"%[n,cast])
+			g.push(int(key))
+			if key=="4" and n==40:
+				for j in 6: g._process(.056)
+				await snap("night-sparks")
+			settle()
+			if key=="4": await snap("sent%d-%d"%[n,cast])
+		if n==47:
+			g.choose(0)
+			await snap("night-final")
 	g.level(30,false,true)
 	g.escape()
 	g.choose(5)

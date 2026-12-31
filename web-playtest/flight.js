@@ -16,11 +16,12 @@ function glider(x,y,k=0,scale=1,left=!!k,tilt=0,active=false) {
 }
 function arrow(x,y,d) { sprite(330,104,20,20,x,y,1,d*Math.PI/2) }
 function envelope(x,y,s,lost=false,angle=0) { sprite(lost?282:234,200,44,46,x,y,s/42,angle) }
+function lantern(x,y,lit,scale=1) { sprite(lit?370:418,150,44,44,x,y,scale) }
 function bell(x,y,rung) { sprite(rung?282:234,152,32,32,x,y) }
 function pinwheel(x,y) { sprite(18+36*(Math.floor(t*2.7)%12),248,32,32,x,y) }
 
 function airLayer() {
-  const trip=flight(state[3]), s=size(), active=!!anim?.trip;
+  const trip=flight(state[3],state[1]), s=size(), active=!!anim?.trip;
   const preview=!anim && !won(state), ready=preview && !reason(state);
   const elapsed=active?Math.min(trip.length,Math.max(0,(anim.elapsed-50)/115)):0;
   const previous=state[2];
@@ -47,13 +48,16 @@ function airLayer() {
     } else if (ice.perches.includes(i)) sprite(ice.cells[i]==="P"?234:282,104,36,32,x,y);
   }
   if (preview || active) trip.paths.forEach((path,k)=>{
-    const offset=k?3:-3, col=trip.plan.length===ice.slots ? (k?C.violet:C.foam) : C.fade;
+    const offset=k?3:-3, base=trip.plan.length===ice.slots ? (k?C.violet:C.foam) : C.fade;
     for (let j=1; j<path.length; j++) {
       if (j<=elapsed) continue;
+      const hot=trip.flames[k][j-1] && trip.plan.length===ice.slots;
+      const col=hot?C.gold:base;
       const [x,y]=center(path[j-1]), [a,b]=center(path[j]), dx=(a-x)/s, dy=(b-y)/s;
       for (let n=2;n<s;n+=8) {
         const px=x+offset+n*dx, py=y+offset+n*dy;
         rect(px-2,py-2,5,5,C.night); rect(px-1,py-1,3,3,col);
+        if (hot) star(px,py,2,C.sun);
       }
       if (trip.marks[k].includes(j) || j===path.length-1) {
         const px=a+offset-11*dx, py=b+offset-11*dy;
@@ -68,6 +72,21 @@ function airLayer() {
   });
   for (let i=0;i<ice.cells.length;i++) {
     const [x,y]=center(i), mark=ice.bells[i];
+    const lamp=ice.lanterns[i];
+    if (lamp!==undefined) {
+      let lit=!lamp || !!(state[1]&lamp);
+      if (active && !lit) trip.paths.forEach((path,k)=>{
+        for (let j=1;j<=elapsed && j<path.length;j++)
+          if (path[j]===i && trip.flames[k][j-1]) lit=true;
+      });
+      const shifted=bridge&ice.sea[i];
+      lantern(x,y-(shifted?4:0),lit,shifted ? .78 : 1);
+      if (ready && (trip.lights&lamp)) {
+        star(x+11,y-12,4,C.gold);
+        star(x+11,y-12,2,C.snow);
+      }
+      if (lit && !reduced) star(x+Math.sin(t*4+i)*4,y-14-(t*9+i)%9,1,C.sun);
+    }
     if (mark) {
       if ((mail & mark) && (bridge & ice.sea[i])) star(x+10,y-10,3,C.petrol);
       else {
@@ -86,13 +105,17 @@ function airLayer() {
       x+=(a-x)*(elapsed%1); y+=(b-y)*(elapsed%1);
       y-=14+Math.sin(Math.PI*anim.elapsed/anim.duration)*7;
       star(x-10,y+7,2,C.sun);
+      if (trip.flames[k][at]) {
+        slab(x-6,y+3,13,12,"#ffca5866",4);
+        star(x,y+9,5,C.gold); star(x,y+9,3,C.snow);
+      }
       glider(x,y,k,1.13,left,tilt,true);
     } else glider(x,y-7-Math.round(Math.sin(t*2.9)*2)-(state[0]===path[0]?24:0),k);
   });
 }
 
 function ticket() {
-  const trip=flight(state[3]), ready=!anim && !reason(state), flying=!!anim?.trip;
+  const trip=flight(state[3],state[1]), ready=!anim && !reason(state), flying=!!anim?.trip;
   const x=484, y=61;
   slab(x-2,y-2,144,221,C.night,4); slab(x,y,140,215,C.page);
   stripes(x+6,y+4,13,10);
@@ -113,7 +136,12 @@ function ticket() {
   }
   for (let j=0;j<16;j++) rect(x+7+j*8,y+126,4,1,"#b79d81");
   const bells=Object.values(ice.bells);
-  if (bells.length) {
+  if (ice.goals) {
+    const goals=Object.values(ice.lanterns).filter(Boolean);
+    const lit=goals.filter(bit=>state[1]&bit).length;
+    lantern(x+23,y+145,lit===goals.length,.76);
+    label("Lamps  "+lit+"/"+goals.length,x+44,y+141,C.deep);
+  } else if (bells.length) {
     const n=bells.filter(bit=>state[1]&bit).length;
     bell(x+25,y+145,n===bells.length);
     label("Bells  "+n+"/"+bells.length,x+46,y+141,C.deep);
@@ -125,6 +153,7 @@ function ticket() {
   label(flying?"Flying...":replay?"Replay":pad?"A   Send":"Space  Send",x+70,y+172,C.night,1,1);
   if (!replay) hits.push({id:8,x:x+5,y:y+158,w:130,h:37});
   let foot=ready?(trip.clipped?"Stops at edge":"Ready"):"Keep sliding";
+  if (ready && trip.lights) foot="Spark delivery";
   if (ice.sea[state[0]]) foot="Find solid ice";
   if (flying) foot="Air mail";
   if (won(state)) foot="Delivered!";
@@ -132,6 +161,24 @@ function ticket() {
 }
 
 function wingTip() {
+  if (isNight()) {
+    if (anim?.trip) return "A spark lights the first dark lantern it reaches.";
+    if (level===32) {
+      if (!moves) return "Slide right. Your bird will copy the trip from its green perch.";
+      if (moves==="0") return "Send the bird. Gold dots show the spark moving between lanterns.";
+      if (state[1]===ice.all) return "Lantern lit! Skate right across the bridge to deliver the mail.";
+    }
+    if (level===34 && moves==="04") return "One spark per bird. Skate right, then send again to light the last lamp.";
+    if (ice.sea[state[0]]) return "Skate onto solid ice to fly again. Your lamps will stay lit.";
+    if (state[1]===ice.all) return "All lights on. Deliver the mail to the red mailbox.";
+    if ((state[1]&ice.goals)===ice.goals) return "Lanterns lit. Pick up the remaining letters.";
+    if (level===40) return "Purple mirrors green. Each can take a spark from the same lantern.";
+    if (level===37) return "The pinwheel turns the rest of the flight clockwise.";
+    if (!reason(state) && flight(state[3],state[1]).lights)
+      return "Gold dots carry a spark. A star marks the lantern about to light.";
+    if (state[1]&ice.goals) return "Your new lights can supply sparks on the next flight.";
+    return "Fly over a lit lantern first, then a dark one. Watch the gold dots.";
+  }
   if (anim?.trip) return ice.perches.length===2?"Two birds fold one bridge from your slides.":"The bird folds a bridge from your slides.";
   if (level===0) {
     if (!moves) return "Slide right to collect the letter and record two tiles.";
@@ -146,7 +193,7 @@ function wingTip() {
     return "Keep sliding to change the plan. Only the last two slides count.";
   }
   if (ice.sea[state[0]]) return "You can skate on paper. Send again from solid ice.";
-  if (!reason(state) && (state[2]&~flight(state[3]).mask)) return "A new flight lifts the old bridge. Red crosses mark lost tiles.";
+  if (!reason(state) && (state[2]&~flight(state[3],state[1]).mask)) return "A new flight lifts the old bridge. Red crosses mark lost tiles.";
   if (state[1]===ice.all && state[2]) return "Mail ready. Find a way to the red mailbox.";
   if (level===8) return "Fly over the gold bell to ring it. Then deliver your letter.";
   if (level===16) return "The pink pinwheel turns the rest of the flight clockwise.";
@@ -164,11 +211,15 @@ function letterhead(title,subtitle) {
   label(title,320,79,C.night,2,1);
 }
 function briefing() {
-  letterhead(DATA.titles[chapter],"Paper Wings   /   "+two(chapter+1)+"   "+DATA.regions[chapter]);
+  letterhead(DATA.titles[chapter],flightTitle()+"   /   "+two(chapter%4+1)+"   "+DATA.regions[chapter]);
   for (let j=0;j<4;j++) envelope(260+j*40,148,34);
   if (chapter===1) bell(340,142,false);
   if (chapter===2) pinwheel(340,142);
-  if (chapter===3) glider(407,126,1,1.85);
+  if (chapter>=4) {
+    lantern(300,140,true); lantern(380,140,false);
+    for (let j=0;j<4;j++) star(317+j*14,137,2,C.gold);
+  }
+  if (chapter===3 || chapter===5) glider(407,126,1,1.85);
   glider(235+Math.sin(t*1.5)*18,120+Math.cos(t*2)*4,0,2);
   DATA.briefings[chapter].forEach((line,i)=>label(line,320,181+i*18,C.deep,1,1));
   button(0,"Take flight",141,267,174,28);
@@ -180,5 +231,5 @@ function reply() {
   letterhead(title,"Reply from "+(wings?DATA.regions:coasts)[chapter]);
   for (let j=0;j<4;j++) label(lines[j],320,127+j*21,C.deep,1,1);
   label("- "+lines[4],487,222,C.petrol,1,2);
-  button(0,chapter===3?"Journey complete":"Next coast",225,267,190,28);
+  button(0,(chapter===3 || chapter===5)?"Journey complete":"Next coast",225,267,190,28);
 }

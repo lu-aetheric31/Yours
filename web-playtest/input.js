@@ -3,14 +3,22 @@ function openBook(wings,index) {
   chapter=Math.floor(index/per);
   go(wings?"flights":"map",index%per);
 }
+function turnPage(step) {
+  chapter=isNight()?4+(chapter-4+step+2)%2:(chapter+step+4)%4;
+}
 function selectRoute(id) {
   const wings=page==="flights", per=wings?8:10;
-  if (id===10) { go("menu",wings?0:2); return }
+  if (id===10) { go("menu",isNight()?6:wings?0:2); return }
   if (id===11 || id===12) {
-    chapter=(chapter+(id===11?3:1))%4;
+    turnPage(id===11?-1:1);
     cursor=0; return;
   }
   const n=chapter*per+id;
+  if (isNight()) {
+    if (id>=per || n-NIGHT_START>unlocked(profile.nightBest)) { beep(130); return }
+    openWings(n,n-NIGHT_START===profile.nightRoute);
+    return;
+  }
   if (id>=per || n>unlocked(wings?profile.wingBest:profile.best)) { beep(130); return }
   if (wings) openWings(n,n===profile.wingRoute);
   else start(n,n===profile.route);
@@ -25,6 +33,7 @@ function choose(id) {
       else if (id===3) start(-1);
       else if (id===4) { from="menu"; go("settings") }
       else if (id===5) go("guide");
+      else if (id===6) openWings(NIGHT_START+profile.nightRoute,true);
       break;
     case "brief":
       if (id===1) openBook(true,level);
@@ -43,7 +52,7 @@ function choose(id) {
       else if (id===1) restart();
       else if (id===2) { from="pause"; go("settings") }
       else if (id===3) openBook(ice.wings,daily?profile.route:level);
-      else if (id===4) go("menu",ice.wings?0:daily?3:1);
+      else if (id===4) go("menu",isNight()?6:ice.wings?0:daily?3:1);
       else if (id===5) go("how");
       break;
     case "complete":
@@ -55,7 +64,7 @@ function choose(id) {
       else if (level%10===9) go("postcard");
       else start(level+1);
       break;
-    case "airletter": level===31?go("menu"):openWings(level+1); break;
+    case "airletter": (level===31 || level===charts.length-1)?go("menu",isNight()?6:0):openWings(level+1); break;
     case "postcard": level===39?go("menu",1):start(level+1); break;
     case "replay": endReplay(); break;
     case "settings":
@@ -91,12 +100,16 @@ function navigate(d) {
       else if ((cursor<cols)===(d===1)) cursor+=step*cols;
       else cursor=10;
     } else if (cursor!==10) {
-      if (cursor%cols===0 && step<0) { chapter=(chapter+3)%4; cursor+=cols-1 }
-      else if (cursor%cols===cols-1 && step>0) { chapter=(chapter+1)%4; cursor-=cols-1 }
+      if (cursor%cols===0 && step<0) { turnPage(-1); cursor+=cols-1 }
+      else if (cursor%cols===cols-1 && step>0) { turnPage(1); cursor-=cols-1 }
       else cursor+=step;
     }
   } else {
-    const count=page==="menu"?menuNames.length:page==="brief"?2:page==="settings"?5:
+    if (page==="menu") {
+      cursor=menuOrder[(menuOrder.indexOf(cursor)+step+menuOrder.length)%menuOrder.length];
+      beep(500,.04); return;
+    }
+    const count=page==="brief"?2:page==="settings"?5:
       page==="pause"?(ice.wings?6:5):page==="complete"?(ice.wings?4:daily?2:3):1;
     cursor=(cursor+step+count)%count;
   }

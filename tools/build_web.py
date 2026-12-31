@@ -30,11 +30,11 @@ def gd_array(file, name, count):
 
 data = {
     "routes": gd_array("routes.gd", "BOOK", 100),
-    "charts": gd_array("airmail.gd", "CHARTS", 32),
-    "regions": gd_array("wings.gd", "REGIONS", 4),
-    "titles": gd_array("air_view.gd", "titles", 4),
-    "briefings": gd_array("air_view.gd", "lines", 4),
-    "replies": gd_array("air_view.gd", "mail", 4),
+    "charts": gd_array("airmail.gd", "CHARTS", 48),
+    "regions": gd_array("wings.gd", "REGIONS", 6),
+    "titles": gd_array("air_view.gd", "titles", 6),
+    "briefings": gd_array("air_view.gd", "lines", 6),
+    "replies": gd_array("air_view.gd", "mail", 6),
     "cards": gd_array("view.gd", "CARDS", 4),
     "glyphs": json.loads((web / "glyphs.json").read_text()),
     "images": {p.stem: uri(p, "image/png") for p in sorted(web.glob("*.png"))},
@@ -45,7 +45,7 @@ script = "\n".join((web / name).read_text(encoding="utf8") for name in
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Paper Wings Playtest</title>
+<title>Floe Post — Night Shift Playtest</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -61,13 +61,20 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    PAPER WINGS    /    BROWSER PLAYTEST 1.1
+guide = """FLOE POST    /    NIGHT SHIFT    /    BROWSER PLAYTEST 1.2
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
 
-Choose Paper Wings, then Take Flight. Slide right to pick up the letter.
+Choose Night Shift, then Take Flight. Slide right to record a path.
+Space or Send launches the bird from its perch. It carries one spark
+from a lit lantern to a dark one. Gold dots show where it carries fire.
+Lamps you light can supply sparks on the next flight. Light every dark
+lantern, collect each letter and skate to the mailbox.
+
+For the original flying campaign, choose Paper Wings and Take Flight.
+Slide right to pick up the letter.
 Press Space or click Send. The bird copies your slide from its own perch
 and lays a bridge of envelopes. Slide right again to deliver the mail.
 
@@ -87,8 +94,8 @@ Q / E or shoulder buttons              Change region in either book
 Click or tap toward a destination to skate. Right-click to undo.
 Use the on-screen buttons for controls. Turn phones sideways to play.
 
-The 32 Paper Wings flights and 40 Coast Route deliveries have separate
-progress. Daily Post is also available. Saves stay in this browser when
+The 16 Night Shift, 32 Paper Wings and 40 Coast Route deliveries each
+have separate campaign progress. Daily Post is also available. Saves stay in this browser when
 local storage is available. Keep the file in the same place and use the
 same browser. Private windows and some browsers can limit local saves.
 The main Godot game has its own saves.
