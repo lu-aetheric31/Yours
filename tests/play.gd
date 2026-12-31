@@ -36,7 +36,11 @@ func settle():
 func play_route():
 	var answer=g.ice.route_from(g.state)
 	for k in answer:
-		key([KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP,KEY_SPACE][int(k)])
+		if g.drift_mode() and int(k)>=4:
+			key(KEY_SPACE)
+			check(g.aiming,"Unroll unavailable "+str(g.number))
+			key([KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP][int(k)-4])
+		else: key([KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP,KEY_SPACE][int(k)])
 		moves+=1
 		settle()
 	check(g.page=="complete" and g.inputs.length()==g.ice.par,"Receipt "+str(g.number))
@@ -80,7 +84,7 @@ func test_wings():
 	check(g.page=="flights" and g.chapter==1,"Locked flight")
 	key(KEY_Q)
 	key(KEY_ENTER)
-	for n in 48:
+	for n in 64:
 		if n==32:
 			check(g.page=="menu" and g.book.wing_gold()==32,"Paper Wings finale")
 			key(KEY_DOWN)
@@ -108,12 +112,54 @@ func test_wings():
 			check(g.page=="flights" and g.chapter==5,"Night chapter lock")
 			key(KEY_E)
 			key(KEY_ENTER)
+		if n==48:
+			check(g.page=="menu" and g.book.wing_gold(32)==16,"Night finale")
+			key(KEY_DOWN)
+			key(KEY_ENTER)
+			check(g.page=="brief" and g.drift_mode(),"Stamp Drift intro")
+			key(KEY_ENTER)
+			key(KEY_SPACE)
+			check(not g.aiming and g.inputs=="","Empty roll")
+			key(KEY_RIGHT)
+			key(KEY_SPACE)
+			key(KEY_RIGHT)
+			settle()
+			check(g.inputs=="04" and g.ice.roll(g.state)==0,"Early unroll")
+			key(KEY_R)
+			key(KEY_RIGHT)
+			settle()
+			check(g.ice.roll(g.state)==1,"Collected stamp")
+			key(KEY_H)
+			check(g.hint==4,"Unroll hint")
+			pad(JOY_BUTTON_A)
+			pad(JOY_BUTTON_B)
+			check(g.page=="play" and not g.aiming and g.inputs=="0","Cancel aim")
+			pad(JOY_BUTTON_A)
+			pad(JOY_BUTTON_DPAD_RIGHT)
+			g._process(.045)
+			key(KEY_Z)
+			check(g.ice.roll(g.state)==1 and g.inputs=="0","Undo printing")
+			g.choose(20)
+			settle()
+			key(KEY_ESCAPE)
+			g.choose(4)
+			key(KEY_ENTER)
+			check(g.drift_mode() and g.inputs=="04" and g.ice.roll(g.state)==0,"Resume strip")
+			key(KEY_Z)
+			key(KEY_Z)
+			key(KEY_ESCAPE)
+			g.choose(3)
+			key(KEY_Q)
+			key(KEY_ENTER)
+			check(g.page=="flights" and g.chapter==7,"Copper Keys lock")
+			key(KEY_E)
+			key(KEY_ENTER)
 		if n%8==0:
 			check(g.page=="brief","Briefing "+str(n))
 			key(KEY_ENTER)
 		check(g.page=="play" and g.wing_mode and g.number==n,"Flight "+str(n))
 		play_route()
-		var end=[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.wing_best.duplicate()]
+		var end=[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.wing_best.duplicate()]
 		key(KEY_UP)
 		key(KEY_ENTER)
 		check(g.page=="replay" and g.state==g.ice.start,"Open replay")
@@ -123,7 +169,7 @@ func test_wings():
 			if g.page!="replay": break
 			if g.ice.won(g.state): saw_delivery=true
 		check(saw_delivery and g.page=="complete","Replay finished on "+str(n))
-		check(end==[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.wing_best],"Replay changed progress")
+		check(end==[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.wing_best],"Replay changed progress")
 		if n==0:
 			g.choose(3)
 			for frame in 13: g._process(.05)
@@ -133,7 +179,7 @@ func test_wings():
 		if (n+1)%8==0:
 			check(g.page=="airletter","Reply after flight "+str(n))
 			key(KEY_ENTER)
-	check(g.page=="menu" and g.book.wing_gold()==32 and g.book.wing_gold(true)==16,"Final flight")
+	check(g.page=="menu" and g.book.wing_gold()==32 and g.book.wing_gold(32)==16 and g.book.wing_gold(48)==16,"Final flight")
 	check(coast==[g.book.best,g.book.route,g.book.path,g.book.daily],"Coast records changed")
 
 func run():
@@ -145,6 +191,7 @@ func run():
 	g.book.prefs[1]=0
 	g.configure()
 	key(KEY_DOWN) # Night Shift
+	key(KEY_DOWN) # Stamp Drift
 	key(KEY_DOWN) # Coast Route
 	key(KEY_ENTER)
 	check(g.page=="play","Startup")
@@ -196,7 +243,7 @@ func run():
 	key(KEY_ESCAPE)
 	check(g.page=="menu","Back from settings")
 	test_wings()
-	print("Three campaigns and daily played in ",moves," moves. Failures: ",failures)
+	print("Four campaigns and daily played in ",moves," moves. Failures: ",failures)
 	g.sound.quiet()
 	await create_timer(.15).timeout
 	quit(1 if failures>0 else 0)

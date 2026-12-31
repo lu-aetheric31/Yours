@@ -20,14 +20,18 @@ class Sheet extends "res://game/view.gd":
 		arrow(Vector2(330,104),0)
 		lantern(Vector2(370,150),true)
 		lantern(Vector2(418,150),false)
+		postage(Vector2(345,201))
+		tack(Vector2(393,201),false)
+		tack(Vector2(435,201),true)
 
 func _initialize():
 	call_deferred("render_sheet")
 
 func render_sheet():
-	for i in [4,5]:
+	for i in [4,5,6,7]:
 		var plate=preload("res://game/coast.gd").new().paint(i,false)
-		plate.get_image().save_png("res://web-playtest/night%d.png"%(i-4))
+		var name="night%d"%(i-4) if i<6 else "drift%d"%(i-6)
+		plate.get_image().save_png("res://web-playtest/"+name+".png")
 	root.transparent_bg=true
 	var sheet=Sheet.new()
 	root.add_child(sheet)

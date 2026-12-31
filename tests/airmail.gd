@@ -13,7 +13,7 @@ func _initialize():
 	var worst=0
 	var relays=0
 	var lit=0
-	for i in Wings.CHARTS.size():
+	for i in Wings.DRIFT_START:
 		var sky=Wings.new(i)
 		var s=sky.start
 		var begin=Time.get_ticks_usec()
@@ -57,5 +57,5 @@ func _initialize():
 			check(answer.is_empty() or answer.length()>sky.par,"Unused wind or twin on "+sky.title)
 	check(relays>=6,"Too few puzzles need a relay")
 	print("Lit ",lit," lanterns. Relay required at par on ",relays," flights.")
-	print("Checked %d wing charts, %d launches, %d replacements, longest search %.1f ms, %d failures" % [Wings.CHARTS.size(),casts,replacements,worst*.001,failures])
+	print("Checked %d wing charts, %d launches, %d replacements, longest search %.1f ms, %d failures" % [Wings.DRIFT_START,casts,replacements,worst*.001,failures])
 	quit(1 if failures else 0)

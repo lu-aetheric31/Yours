@@ -4,23 +4,21 @@ function openBook(wings,index) {
   go(wings?"flights":"map",index%per);
 }
 function turnPage(step) {
-  chapter=isNight()?4+(chapter-4+step+2)%2:(chapter+step+4)%4;
+  const first=offset(chapter*8)/8;
+  chapter=first?first+(chapter-first+step+2)%2:(chapter+step+4)%4;
 }
 function selectRoute(id) {
   const wings=page==="flights", per=wings?8:10;
-  if (id===10) { go("menu",isNight()?6:wings?0:2); return }
+  if (id===10) { go("menu",isDrift()?7:isNight()?6:wings?0:2); return }
   if (id===11 || id===12) {
     turnPage(id===11?-1:1);
     cursor=0; return;
   }
   const n=chapter*per+id;
-  if (isNight()) {
-    if (id>=per || n-NIGHT_START>unlocked(profile.nightBest)) { beep(130); return }
-    openWings(n,n-NIGHT_START===profile.nightRoute);
-    return;
-  }
-  if (id>=per || n>unlocked(wings?profile.wingBest:profile.best)) { beep(130); return }
-  if (wings) openWings(n,n===profile.wingRoute);
+  const log=wings?chartProfile(n):{route:profile.route,scores:profile.best};
+  const local=wings?n-offset(n):n;
+  if (id>=per || local>unlocked(log.scores)) { beep(130); return }
+  if (wings) openWings(n,local===log.route);
   else start(n,n===profile.route);
 }
 function choose(id) {
@@ -34,6 +32,7 @@ function choose(id) {
       else if (id===4) { from="menu"; go("settings") }
       else if (id===5) go("guide");
       else if (id===6) openWings(NIGHT_START+profile.nightRoute,true);
+      else if (id===7) openWings(DRIFT_START+profile.driftRoute,true);
       break;
     case "brief":
       if (id===1) openBook(true,level);
@@ -41,18 +40,20 @@ function choose(id) {
       break;
     case "map": case "flights": selectRoute(id); break;
     case "play":
-      if (id===3 || id===7) go("pause");
+      if (id===3) go("pause");
+      else if (id===7) escape();
       else if (id===4) undo();
       else if (id===5) restart();
       else if (id===6) suggest();
-      else if (id===8 && ice.wings) push(SEND);
+      else if (id===8) sendOrAim();
+      else if (ice.drift && !anim && id>=20 && id<=23) push(id-16);
       break;
     case "pause":
       if (id===0) go("play");
       else if (id===1) restart();
       else if (id===2) { from="pause"; go("settings") }
       else if (id===3) openBook(ice.wings,daily?profile.route:level);
-      else if (id===4) go("menu",isNight()?6:ice.wings?0:daily?3:1);
+      else if (id===4) go("menu",isDrift()?7:isNight()?6:ice.wings?0:daily?3:1);
       else if (id===5) go("how");
       break;
     case "complete":
@@ -64,7 +65,7 @@ function choose(id) {
       else if (level%10===9) go("postcard");
       else start(level+1);
       break;
-    case "airletter": (level===31 || level===charts.length-1)?go("menu",isNight()?6:0):openWings(level+1); break;
+    case "airletter": (level===31 || level===47 || level===charts.length-1)?go("menu",isDrift()?7:isNight()?6:0):openWings(level+1); break;
     case "postcard": level===39?go("menu",1):start(level+1); break;
     case "replay": endReplay(); break;
     case "settings":
@@ -80,7 +81,7 @@ function choose(id) {
 }
 function escape() {
   switch (page) {
-    case "play": go("pause"); break;
+    case "play": if (aiming || pending===AIM_ROLL) toggleRoll(); else go("pause"); break;
     case "pause": go("play"); break;
     case "settings": choose(4); break;
     case "brief": case "airletter": openBook(true,level); break;
@@ -91,7 +92,7 @@ function escape() {
   }
 }
 function navigate(d) {
-  if (page==="play") { push(d); return }
+  if (page==="play") { push(aiming || pending===AIM_ROLL?4+d:d); return }
   const step=d<=1?1:-1;
   if (page==="map" || page==="flights") {
     const cols=page==="flights"?4:5;
@@ -124,7 +125,7 @@ function key(k,controller=false) {
   if (k==="Escape" || k==="p") { escape(); return }
   if (k==="Enter" || k===" ") {
     if (page!=="play") choose(cursor);
-    else if (ice.wings) push(SEND);
+    else sendOrAim();
   } else if (page==="play") {
     if (k==="z" || k==="Backspace") undo();
     if (k==="h") suggest();
@@ -167,7 +168,7 @@ canvas.addEventListener("pointerdown",e=>{
     choose(hit.id);
   } else if (page==="play" && y>40 && y<302 && x>0 && x<(ice.wings?478:W)) {
     const [cx,cy]=center(state[0]), dx=x-cx, dy=y-cy;
-    if (Math.hypot(dx,dy)>9) push(Math.abs(dx)>Math.abs(dy)?dx>0?0:2:dy>0?1:3);
+    if (Math.hypot(dx,dy)>9) navigate(Math.abs(dx)>Math.abs(dy)?dx>0?0:2:dy>0?1:3);
   }
 });
 canvas.addEventListener("contextmenu",e=>e.preventDefault());

@@ -30,22 +30,22 @@ def gd_array(file, name, count):
 
 data = {
     "routes": gd_array("routes.gd", "BOOK", 100),
-    "charts": gd_array("airmail.gd", "CHARTS", 48),
-    "regions": gd_array("wings.gd", "REGIONS", 6),
-    "titles": gd_array("air_view.gd", "titles", 6),
-    "briefings": gd_array("air_view.gd", "lines", 6),
-    "replies": gd_array("air_view.gd", "mail", 6),
+    "charts": gd_array("airmail.gd", "CHARTS", 64),
+    "regions": gd_array("wings.gd", "REGIONS", 8),
+    "titles": gd_array("air_view.gd", "titles", 8),
+    "briefings": gd_array("air_view.gd", "lines", 8),
+    "replies": gd_array("air_view.gd", "mail", 8),
     "cards": gd_array("view.gd", "CARDS", 4),
     "glyphs": json.loads((web / "glyphs.json").read_text()),
     "images": {p.stem: uri(p, "image/png") for p in sorted(web.glob("*.png"))},
     "music": uri(root / "art/winter.ogg", "audio/ogg"),
 }
 script = "\n".join((web / name).read_text(encoding="utf8") for name in
-                   ["rules.js", "game.js", "flight.js", "view.js", "input.js"])
+                   ["rules.js", "game.js", "flight.js", "drift.js", "view.js", "input.js"])
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Night Shift Playtest</title>
+<title>Floe Post — Stamp Drift Playtest</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -55,19 +55,26 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 @media(max-height:535px){canvas{width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh)}p{display:none}}
 @media(max-width:640px) and (orientation:portrait){main:after{content:'Turn your screen sideways for a larger board.';margin-top:12px;color:#ffca58}}
 </style></head><body><main>
-<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird.">Enable JavaScript to play.</canvas>
-<p>Arrows / WASD to skate · Space to send · Z undo · H hint · R restart · Esc pause</p>
+<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird or unroll stamps.">Enable JavaScript to play.</canvas>
+<p>Arrows / WASD to skate · Space to send or unroll · Z undo · H hint · R restart · Esc pause</p>
 <p>Click or tap to play with sound. <button id="fs">Fullscreen</button></p></main>
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    NIGHT SHIFT    /    BROWSER PLAYTEST 1.2
+guide = """FLOE POST    /    STAMP DRIFT    /    BROWSER PLAYTEST 1.3
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
 
-Choose Night Shift, then Take Flight. Slide right to record a path.
+Choose Stamp Drift, then Start Route. Slide right to peel the whale stamp
+into your roll. Press Space, then right to unroll it across the gap.
+Slide right again to deliver the letter. You can also tap a lit arrow
+on the ticket. A strip fills the available gap and costs one move.
+Try unrolling from a stamp to turn at sea. In Copper Keys, cover every
+brass post. A post stops you and keeps its stamp for that delivery.
+
+For Night Shift, choose Take Flight. Slide right to record a path.
 Space or Send launches the bird from its perch. It carries one spark
 from a lit lantern to a dark one. Gold dots show where it carries fire.
 Lamps you light can supply sparks on the next flight. Light every dark
@@ -84,24 +91,24 @@ bells, follow the pinwheels and guide the mirrored birds. Pause for
 How to Fly or the Flight Book. Watch Replay shows your last delivery.
 
 Arrows / WASD / D-pad / left stick     Skate or navigate
-Space / Enter / controller A           Confirm or send from solid ice
-Z / Backspace / controller X           Undo a move or a flight
+Space / Enter / controller A           Confirm, send a bird or unroll
+Z / Backspace / controller X           Cancel aiming or undo a move
 H / controller Y                       Hint
 R / controller Back                    Restart
 Esc / controller B or Start            Pause or go back
-Q / E or shoulder buttons              Change region in either book
+Q / E or shoulder buttons              Change region in a book
 
 Click or tap toward a destination to skate. Right-click to undo.
 Use the on-screen buttons for controls. Turn phones sideways to play.
 
-The 16 Night Shift, 32 Paper Wings and 40 Coast Route deliveries each
-have separate campaign progress. Daily Post is also available. Saves stay in this browser when
+All four campaigns save separately. There are 104 deliveries, plus
+Daily Post. Saves stay in this browser when
 local storage is available. Keep the file in the same place and use the
 same browser. Private windows and some browsers can limit local saves.
 The main Godot game has its own saves.
 
 Please report your device, browser, flight or route number and what
-happened. Which moment made the bird's flight path click for you?
+happened. Where did you first try turning a stamp trail at sea?
 """
 
 out.mkdir(exist_ok=True)

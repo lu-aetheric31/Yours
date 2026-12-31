@@ -1,4 +1,5 @@
-## Each chart contains title, ice, optimal action count and flight plan size.
+## Title, ice, optimal action count and plan size. Zero slots select Stamp Drift.
+## T is a reusable stamp and A is a brass post that pins one in place.
 ## P/Q perch, + wind, * bell, ~ open water. In Night Shift, F starts lit and D needs a spark.
 extends RefCounted
 
@@ -51,4 +52,20 @@ const CHARTS = [
 	["Torchbearers", ["~.~~S....", "..~~#....", "..+D.....", ".QDFDP...", "..~~.L#..", ".M~~..L.."], 12, 2],
 	["First blush", ["...~+~~~M", "#PDFD~Q#.", "S~.~~~L..", "...~D~...", "..L~~~~~.", ".L.~~~..."], 13, 2],
 	["Daybreak", ["....~~~.~", "~...~~~.~", "M~..~~~~~", "L..L~DFP.", "...Q~D+.S", "....~~DL."], 14, 2],
+	["First class", ["~..~..~", "...~...", "ST.~L.M", "...~...", "~..~..~"], 3, 0],
+	["Double strip", ["~...~~M.", "....~~..", "STTL~~..", "....~~..", "~...~~.~"], 4, 0],
+	["Round trip", ["~..~.~..", "...~.~..", "ST.~L~.M", "...~.~..", "~..~.~~."], 5, 0],
+	["Out to sea", ["B.~~~S#", ".~~~~T.", ".#~~~T#", ".M~~~..", ".L~~~#."], 7, 0],
+	["Short change", ["M.~~L#L.", "~~.~.S.~", "..#~...~", "B..~~..T", "...~.TT."], 8, 0],
+	["Sideways", ["...#~~S.", "..B.~~~.", "...#~~.L", ".M.L~~#.", ".~..~~TT"], 9, 0],
+	["Rip current", ["L.~.~~.S", "#...~~T.", "#~..~~L.", "...B~~T.", "#.~.~~.#", ".M.~~~~T"], 11, 0],
+	["Take it with you", [".~L.~~~..", "#.#~~~~TS", "M...~~~T.", "...~~~~L.", "....~~~..", ".B.L~~~.."], 13, 0],
+	["Brass tacks", ["~...~~.M", "....~~..", "STTL~A..", "....~~..", "~...~~.~"], 5, 0],
+	["One way fare", ["~...~~~..", "....~~~..", "STT.~A~LM", "....~~~..", "~...~~~.."], 5, 0],
+	["Tear and turn", [".S~..#M", ".L~~.#.", "#T~..~.", "BTA....", "~T~~.#."], 8, 0],
+	["Cross stitch", ["..~~S.~", "~.~~T.T", "ML~A#~~", "~.~~~B.", "##~~.~."], 9, 0],
+	["A stitch ahead", ["..M~~~##", "B.L~A~~S", "#~.~~~L.", ".#.~~~..", "..~~~~TT"], 11, 0],
+	["Loose change", [".~~.AM..", ".T~T~.~.", "~..#A.B.", ".T~S~.~.", "...L~.~#", "...L~##."], 12, 0],
+	["Paid in full", [".LA~T...", "..~~TB..", "~~~~~#~~", "..~~L.~~", ".M~A...S", "..~~.#.T"], 14, 0],
+	["The last stamp", [".~.~S.L#", "..B~~L.~", "...~..T.", ".~.A~.L#", ".~~~T.~#", ".M.A..#T"], 16, 0],
 ]

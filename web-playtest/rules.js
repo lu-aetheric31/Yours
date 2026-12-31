@@ -1,6 +1,7 @@
 "use strict";
-// Keep the Godot action order. State = tile, mail + bells, damage/bridge, recent strokes.
-const routes = DATA.routes, charts = DATA.charts, SEND = 4, NIGHT_START = 32;
+// Keep the Godot action order. State = tile, collected objectives, terrain,
+// flight plan or stamp count. During Stamp Drift, actions 4..7 lay a strip.
+const routes = DATA.routes, charts = DATA.charts, SEND = 4, NIGHT_START = 32, DRIFT_START = 48;
 const dirs = [1,0,-1,0], dys = [0,1,0,-1];
 const coasts = ["Driftwood Bay","Ember Inlet","Glass Strait","Starfall Sound"];
 let ice;
@@ -25,15 +26,21 @@ function make(idx, mirror=0, wings=false) {
     if (c==="D") { lanterns[i]=1<<count++; goals|=lanterns[i] }
   });
   // A chart can have more than 32 cells. Use a full-width bit per water tile.
-  const sea = [...cells].map((c,i) => "~*+FD".includes(c) ? 1n << BigInt(i) : 0n);
-  return {name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,lanterns,goals,
+  const sea = [...cells].map((c,i) => "~*+FDTA".includes(c) ? 1n << BigInt(i) : 0n);
+  const drift=wings && idx>=DRIFT_START;
+  let pins=0n, strip=0n, stock=0;
+  if (drift) [...cells].forEach((c,i)=>{
+    if (c==="A") pins|=sea[i];
+    if (c==="T") { strip|=sea[i]; stock++ }
+  });
+  return {drift,pins,strip,stock,name,par,slots,wings,cells,letters,cracks,tunnels,bells,sea,lanterns,goals,
     start:cells.indexOf("S"), post:cells.indexOf("M"), w:rows[0].length, h:rows.length,
     all:(1<<count)-1, perches:["P","Q"].map(c=>cells.indexOf(c)).filter(i=>i>=0),
     tapeMask:(1<<(6*slots))-1, flights:new Map(), solutions:new Map()};
 }
 
-function initial() { return [ice.start,0,ice.wings ? 0n : 0,0] }
-function won(s) { return s[0]===ice.post && s[1]===ice.all }
+function initial() { return [ice.start,0,ice.wings ? ice.strip : 0,0] }
+function won(s) { return s[0]===ice.post && s[1]===ice.all && (!ice.drift || (s[2]&ice.pins)===ice.pins) }
 function adjacent(p,d) {
   const x=p%ice.w+dirs[d], y=Math.floor(p/ice.w)+dys[d];
   return x<0 || x>=ice.w || y<0 || y>=ice.h ? -1 : x+y*ice.w;
@@ -91,7 +98,38 @@ function reason([p,mail,bridge,tape]) {
   return "";
 }
 
+// Stamp Drift state reuses the bridge mask. Slot 3 holds stamps in the roll.
+function reach(s,d) {
+  const cells=[];
+  let x=s[0];
+  for (let i=0;i<s[3];i++) {
+    x=adjacent(x,d);
+    if (x<0 || !ice.sea[x] || (ice.sea[x]&s[2])) break;
+    cells.push(x);
+  }
+  return cells;
+}
+function stampAction(s,d,trace) {
+  let [p,mail,strip,roll]=s;
+  if (d>=4) {
+    for (const cell of reach(s,d-4)) {
+      strip|=ice.sea[cell]; roll--;
+      if (trace) trace.push([p,mail,strip,roll]);
+    }
+    return roll===s[3]?s:[p,mail,strip,roll];
+  }
+  while (true) {
+    const x=adjacent(p,d);
+    if (x<0 || ice.cells[x]==="#" || (ice.sea[x] && !(strip&ice.sea[x]))) break;
+    if (ice.sea[p] && ice.cells[p]!=="A") { strip&=~ice.sea[p]; roll++ }
+    p=x; mail|=ice.letters[x]||0;
+    if (trace) trace.push([p,mail,strip,roll]);
+    if ("BMA".includes(ice.cells[p])) break;
+  }
+  return p===s[0]?s:[p,mail,strip,roll];
+}
 function slide(s,d,trace) {
+  if (ice.drift) return stampAction(s,d,trace);
   let [p,mail,b,tape=0]=s;
   if (d===SEND) {
     if (!ice.wings || reason(s)) return s;
@@ -138,7 +176,7 @@ function solve(s) {
       ice.solutions.set(key,path);
       return path;
     }
-    for (let d=0; d<(ice.wings?5:4); d++) {
+    for (let d=0; d<(ice.drift?8:ice.wings?5:4); d++) {
       const next=slide(here,d);
       if (next===here) continue;
       const k=next.join(",");

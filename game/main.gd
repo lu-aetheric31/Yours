@@ -2,6 +2,7 @@ extends "res://game/view.gd"
 
 const Sound = preload("res://game/sound.gd")
 const Book = preload("res://game/logbook.gd")
+const AIM_ROLL=8
 var buffer=-1
 var old_best=0
 var stick=-1
@@ -31,21 +32,21 @@ func _ready():
 # Also works in an exported build, where external test scripts are unavailable.
 func check_delivery():
 	await get_tree().create_timer(.35).timeout
-	for mode in [6,7]:
+	for mode in [6,7,8]:
 		choose(mode)
 		choose(0)
 		for dir in [0,4,0]:
 			direction(dir)
 			while not trail.is_empty(): await get_tree().process_frame
 		while win_timer>0: await get_tree().process_frame
-		if page!="complete" or book.wing_gold(mode==7)!=1:
+		if page!="complete" or book.wing_gold(chart_start())!=1:
 			push_error("Delivery check failed")
 			get_tree().quit(1)
 			return
 		await get_tree().create_timer(.3).timeout
 		choose(2)
 		escape()
-	print("Floe Post delivery check passed for Paper Wings and Night Shift")
+	print("Floe Post delivery check passed for Paper Wings, Night Shift and Stamp Drift")
 	choose(5)
 
 func configure():
@@ -57,6 +58,7 @@ func configure():
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if book.prefs[2] else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func go(screen,selection=0):
+	aiming=false
 	page=screen
 	cursor=selection
 	hits.clear()
@@ -66,10 +68,12 @@ func go(screen,selection=0):
 	queue_redraw()
 
 func flight_page(step):
-	chapter=4+posmod(chapter-4+step,2) if chapter>=4 else posmod(chapter+step,4)
+	var first=chart_start()/8
+	chapter=first+posmod(chapter-first+step,2 if first else 4)
 
 func open_wings(idx:int, resume=false):
-	var continuing=(book.night_route==idx and book.night_path) if idx>=Wings.NIGHT_START else (book.wing_route==idx and book.wing_path)
+	var start=Wings.chapter_start(idx)
+	var continuing=book.chart_route(start)==idx and book.chart_path(start)
 	if idx%8==0 and not book.wing_best[idx] and not (resume and continuing):
 		chapter=idx/8
 		number=idx
@@ -82,7 +86,7 @@ func level(idx:int, resume=false, wings=false):
 	daily=idx<0
 	if wings:
 		chapter=idx/8
-		ice=Wings.new(idx)
+		ice=Stamps.new(idx) if drift_mode() else Wings.new(idx)
 	elif daily:
 		day=Time.get_date_string_from_system()
 		var serial=int(Time.get_unix_time_from_datetime_string(day+"T00:00:00")/86400)
@@ -105,11 +109,11 @@ func level(idx:int, resume=false, wings=false):
 	facing=false
 	hint=-1
 	bump=0
-	var route=(book.night_route if night_shift() else book.wing_route) if wings else book.route
+	var route=book.chart_route(chart_start()) if wings else book.route
 	if resume and not daily and route==idx:
-		var saved=(book.night_path if night_shift() else book.wing_path) if wings else book.path
+		var saved=book.chart_path(chart_start()) if wings else book.path
 		for ch in saved:
-			if ch not in ("01234" if wings else "0123"): break
+			if ch not in ("01234567" if drift_mode() else ("01234" if wings else "0123")): break
 			var next=ice.slide(state,int(ch))
 			if state==next or ice.won(next): break
 			past.append(state)
@@ -120,12 +124,8 @@ func level(idx:int, resume=false, wings=false):
 
 func remember():
 	if daily: return
-	if night_shift():
-		book.night_route=number
-		book.night_path=inputs
-	elif wing_mode:
-		book.wing_route=number
-		book.wing_path=inputs
+	if wing_mode:
+		book.record_chart(number,inputs)
 	else:
 		book.route=number
 		book.path=inputs
@@ -157,6 +157,23 @@ func note(msg):
 	notice=msg
 	note_time=4.5
 
+func toggle_roll():
+	if win_timer>0: return
+	if not trail.is_empty():
+		buffer=-1 if buffer==AIM_ROLL else AIM_ROLL
+		return
+	if not aiming and not ice.can_print(state):
+		note("Skate off a stamp to collect it." if not ice.roll(state) else "Move next to open water to unroll.")
+		sound.play("deny")
+		return
+	aiming=not aiming
+	notice=""
+	sound.play("tick")
+
+func send_or_aim():
+	if drift_mode(): toggle_roll()
+	elif wing_mode: push(4)
+
 func push(d):
 	if win_timer>0: return
 	if not trail.is_empty():
@@ -165,12 +182,14 @@ func push(d):
 	notice=""
 	var after=ice.slide(state,d,trail)
 	if after==state:
-		if d==4: note(ice.reason(state))
+		if drift_mode() and d>=4: note("Choose a highlighted direction or cancel.")
+		elif d==4: note(ice.reason(state))
 		trail.clear()
 		bump=.12
 		sound.play("deny")
 		return
 	hint=-1
+	aiming=false
 	if d in [0,2]: facing=d==2
 	heading=d
 	inputs+=str(d)
@@ -178,13 +197,18 @@ func push(d):
 		past.append(state)
 		remember()
 	step_time=0
-	if d==4:
+	if drift_mode() and d>=4:
+		sound.play("fold")
+	elif d==4:
 		sound.play("fold")
 		for p in ice.perches: burst(center(p),SUN,8)
 	else:
 		sound.play("slide",randf_range(.93,1.06))
 
 func backstep():
+	if aiming:
+		toggle_roll()
+		return
 	if win_timer>0: return
 	if past.is_empty():
 		sound.play("deny")
@@ -208,7 +232,11 @@ func suggest():
 		sound.play("deny")
 	else:
 		hint=int(answer[0])
-		var tip=["Slide right","Slide down","Slide left","Slide up","Send the bird"][hint]
+		var tip=["Slide right","Slide down","Slide left","Slide up","Send the bird"][mini(hint,4)]
+		if drift_mode():
+			if hint>=4:
+				tip=("Unroll " if aiming else ("A then " if pad else "Space then "))+["right","down","left","up"][hint-4]
+			else: aiming=false
 		note(tip+". "+str(answer.length())+(" moves to finish." if answer.length()>1 else " move to finish!"))
 		sound.play("tick")
 
@@ -218,14 +246,9 @@ func finish():
 	var best=mini(steps,old_best) if old_best>0 else steps
 	if wing_mode:
 		book.wing_best[number]=best
-		var last=Wings.CHARTS.size()-1 if night_shift() else Wings.NIGHT_START-1
-		var next=book.wing_unlocked(night_shift()) if not book.wing_best[last] else mini(last,number+1)
-		if night_shift():
-			book.night_route=next
-			book.night_path=""
-		else:
-			book.wing_route=next
-			book.wing_path=""
+		var last=Wings.last_chart(chart_start())
+		var next=book.wing_unlocked(chart_start()) if not book.wing_best[last] else mini(last,number+1)
+		book.record_chart(next,"")
 	elif daily:
 		book.daily[day]=best
 	else:
@@ -295,7 +318,15 @@ func _process(delta):
 func arrive():
 	var old=state
 	state=trail.pop_front()
-	if wing_mode and heading==4:
+	if drift_mode() and heading>=4:
+		var cell=ice.bits.find(old.z ^ state.z)
+		var fixed=ice.cells[cell]=="A"
+		burst(center(cell),GOLD if fixed else FOAM,12)
+		sound.play("chime" if fixed else "stamp",1.1)
+	elif drift_mode() and old.z!=state.z:
+		burst(center(old.x),GOLD,7)
+		sound.play("peel",.9+.12*ice.roll(state))
+	elif wing_mode and heading==4:
 		for i in ice.bells:
 			if (old.y ^ state.y) & ice.bells[i]: burst(center(i),GOLD,14)
 		sound.play("chime" if old.y!=state.y else "land")
@@ -318,7 +349,7 @@ func arrive():
 				burst(center(state.x),GOLD,20)
 				sound.play("stamp")
 			else:
-				replay_wait=.88 if replay_moves[inputs.length()]=="4" else .38
+				replay_wait=.88 if int(replay_moves[inputs.length()])>=4 else .38
 			return
 		if ice.won(state):
 			finish()
@@ -327,16 +358,18 @@ func arrive():
 			note("No path left. Undo a move or restart.")
 			note_time=INF
 		elif wing_mode and state.x==ice.post:
-			if night_shift(): note("Light every lantern and collect the mail.")
+			if drift_mode(): note("Cover every brass post and collect the mail." if ice.pins else "Pick up the letters first.")
+			elif night_shift(): note("Light every lantern and collect the mail.")
 			else: note("Ring every bell and collect the mail." if ice.bells else "Collect the mail before delivering.")
 		elif state.x==ice.post: note("Pick up every letter before delivering.")
-		if heading!=4:
+		if heading<4:
 			sound.play("land")
 			burst(center(state.x)+Vector2(0,9),SNOW,6)
 		if buffer>=0:
 			var d=buffer
 			buffer=-1
-			push(d)
+			if d==AIM_ROLL: toggle_roll()
+			else: push(d)
 
 func choose(id):
 	if page=="play" and win_timer>0: return
@@ -356,31 +389,34 @@ func choose(id):
 				5: leave()
 				6: open_wings(book.wing_route,true)
 				7: open_wings(book.night_route,true)
+				8: open_wings(book.drift_route,true)
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
 		"flights":
-			if id==8: go("menu",7 if night_shift() else 6)
+			if id==8: go("menu",chart_menu())
 			elif id in [9,10]:
 				flight_page(1 if id==10 else -1)
 				cursor=0
-			elif chapter*8+id<=book.wing_unlocked(night_shift()):
+			elif chapter*8+id<=book.wing_unlocked(chart_start()):
 				var idx=chapter*8+id
-				open_wings(idx,idx==(book.night_route if night_shift() else book.wing_route))
+				open_wings(idx,idx==book.chart_route(chart_start()))
 			else: sound.play("deny")
 		"how":
 			go("pause",5)
 		"replay": end_replay()
 		"airletter":
-			if number in [Wings.NIGHT_START-1,Wings.CHARTS.size()-1]: go("menu",7 if night_shift() else 6)
+			if number==Wings.last_chart(chart_start()): go("menu",chart_menu())
 			else: open_wings(number+1)
 		"play":
 			match id:
 				0: backstep()
 				1: level(-1 if daily else number,false,wing_mode)
 				2: suggest()
-				3,4: go("pause")
-				5: if wing_mode: push(4)
+				3: go("pause")
+				4: escape()
+				5: send_or_aim()
+				20,21,22,23: if drift_mode() and trail.is_empty(): push(id-16)
 		"map":
 			if id==10: go("menu",1)
 			elif id==11 or id==12:
@@ -409,7 +445,7 @@ func choose(id):
 					else:
 						chapter=book.route/10
 						go("map",book.route%10)
-				4: go("menu",(7 if night_shift() else 6) if wing_mode else 0)
+				4: go("menu",chart_menu() if wing_mode else 0)
 				5: if wing_mode: go("how")
 		"guide":
 			if id==0: go("credits")
@@ -444,10 +480,11 @@ func escape():
 	match page:
 		"menu": cursor=5
 		"play":
-			if win_timer<=0: go("pause")
+			if aiming or buffer==AIM_ROLL: toggle_roll()
+			elif win_timer<=0: go("pause")
 		"map": go("menu",1)
 		"brief": choose(1)
-		"flights": go("menu",7 if night_shift() else 6)
+		"flights": go("menu",chart_menu())
 		"how": go("pause",5)
 		"airletter": go("flights",number%8)
 		"settings": choose(5)
@@ -457,7 +494,9 @@ func escape():
 		_: choose(0)
 
 func direction(d):
-	if page=="play": push(d)
+	if page=="play":
+		# Keep Space + direction together even during the preceding slide.
+		push(d+4 if aiming or buffer==AIM_ROLL else d)
 	else:
 		var diff=1 if d<=1 else -1
 		if page=="settings" and d%2==0: adjust(cursor,diff)
@@ -489,7 +528,7 @@ func direction(d):
 				else: cursor+=diff
 			elif book.best[chapter*10+9]: cursor=13 if cursor==10 else 10
 		else:
-			var count={"menu":8,"brief":2,"guide":2,"settings":6,"pause":6 if wing_mode else 5,"complete":4 if wing_mode else (2 if daily else 3)}.get(page,1)
+			var count={"menu":9,"brief":2,"guide":2,"settings":6,"pause":6 if wing_mode else 5,"complete":4 if wing_mode else (2 if daily else 3)}.get(page,1)
 			cursor=posmod(cursor+diff,count)
 		sound.play("tick",.85)
 
@@ -512,7 +551,7 @@ func _input(e):
 				if target>=0:
 					if page=="settings" and target<5 and e.position.x<320: adjust(target,-1)
 					else: choose(target)
-				elif page=="play" and e.position.y>41 and e.position.y<304 and trail.is_empty():
+				elif page=="play" and e.position.y>41 and e.position.y<304 and (not wing_mode or e.position.x<478) and trail.is_empty():
 					var v=e.position-center(state.x)
 					if v.length()>9:
 						direction((0 if v.x>0 else 2) if abs(v.x)>abs(v.y) else (1 if v.y>0 else 3))
@@ -544,7 +583,7 @@ func _input(e):
 		KEY_ESCAPE,KEY_P: escape()
 		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
 			if page!="play": choose(cursor)
-			elif wing_mode: push(4)
+			else: send_or_aim()
 		KEY_Z,KEY_BACKSPACE:
 			if page=="play": backstep()
 		KEY_H:

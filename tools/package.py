@@ -48,3 +48,16 @@ with tempfile.TemporaryDirectory(prefix="floe-build-") as temp:
         with zipfile.ZipFile(out / ("Floe-Post-"+name+".zip"),"w",zipfile.ZIP_DEFLATED) as archive:
             for file in sorted(staging.rglob("*")):
                 if file.is_file() and file.name!=".DS_Store": archive.write(file,file.relative_to(staging))
+
+if set(selected)==set(targets):
+    # Build from the individual archives so that platform files and permissions
+    # stay identical to the single-platform downloads.
+    prefix = "Floe Post Playtest/"
+    with zipfile.ZipFile(out / "Floe-Post-Playtest.zip", "w", zipfile.ZIP_DEFLATED) as combined:
+        combined.write(root / "docs/Playtest.txt", prefix+"START HERE.txt")
+        for platform in targets:
+            with zipfile.ZipFile(out / ("Floe-Post-"+platform+".zip")) as source:
+                for entry in source.infolist():
+                    data = source.read(entry)
+                    entry.filename = prefix + platform + "/" + entry.filename
+                    combined.writestr(entry, data)

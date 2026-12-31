@@ -7,7 +7,9 @@ const PALETTES = [
 	["081536","135a82","79dddf","40ffd5","377cb0","163a64","237c98","081835"],
 	["141337","523a92","ec94ba","af7eff","544787","242054","5451a2","151338"],
 	["090e32","1c4169","63bab5","77fac1","28556b","10254e","146169","080d27"],
-	["191547","77315f","ffa370","ffbe79","73537b","2b1c52","a95253","160d39"]
+	["191547","77315f","ffa370","ffbe79","73537b","2b1c52","a95253","160d39"],
+	["103c61","47a3b0","ffe59d","8cffda","528591","275572","257f98","0b2445"],
+	["39204e","bf5863","ffcc77","f6b4ad","904762","502e50","98485a","241d3c"]
 ]
 const INK=Color("101936")
 const ICE=Color("c0efff")
@@ -36,7 +38,7 @@ func paint(ch:int,menu:bool):
 	img=Image.create(640,360,false,Image.FORMAT_RGB8)
 	rng.seed=12291+ch*13
 	big=menu
-	night=ch>1
+	night=ch>1 and ch<6
 	horizon=213 if menu else 126
 	for hex in PALETTES[ch]: pal.append(Color(hex))
 	var moonx=477 if menu else 551
@@ -179,7 +181,7 @@ func paint(ch:int,menu:bool):
 			ledge(p[0],p[1],p[2],0)
 		for p in [[6,204,96],[35,204,61],[52,206,34],[630,244,117],[594,244,55],[610,245,79],[13,313,66],[617,340,72],[579,340,39]]:
 			pine(p[0],p[1],p[2],INK,true)
-	if ch>=4:
+	if ch in [4,5]:
 		# Little fishing skiffs following the lights back to port.
 		for boat in [[48,157],[568,189],[91,245],[462,197]]:
 			var x=boat[0]
@@ -193,6 +195,19 @@ func paint(ch:int,menu:bool):
 			glow(x-5,y-3,13,Color("ffb549"),.74)
 			for j in 9:
 				band(x-8+int(sin(j*2)*3),y+7+j*2,8-j/2,1,img.get_pixel(x,y+8).lerp(Color("ffb244"),.65-j*.06))
+	if ch>=6:
+		# Three distant whale tails breaking the waterline.
+		for loc in [[49,157],[537,150],[86,262]]:
+			var x=loc[0]
+			var y=loc[1]
+			for k in 5: band(x-18+k*2,y+k,36-4*k,1,peak_color() if k%2==0 else pal[6])
+			for sign_x in [-1,1]:
+				for j in 17:
+					var h=3+int(5*sin(PI*j/17))
+					band(x+j*sign_x,y-7-j/2,2,h,INK)
+					if j>4: dot(x+j*sign_x,y-7-j/2,peak_color())
+				for k in 4: dot(x+(7+k*3)*sign_x,y-2-k%2*2,ICE)
+			band(x-3,y-6,7,7,INK)
 	return ImageTexture.create_from_image(img)
 
 func peak_color():

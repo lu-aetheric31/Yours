@@ -8,6 +8,8 @@ var route=0
 var path=""
 var daily={}
 const Wings=preload("res://game/wings.gd")
+var drift_route=Wings.DRIFT_START
+var drift_path=""
 var night_route=Wings.NIGHT_START
 var night_path=""
 var wing_best=[]
@@ -32,7 +34,9 @@ func _init(test=false, location="user://post.cfg"):
 		wing_best[i]=clampi(int(data.get_value("wings",str(i),0)),0,99999)
 	wing_route=clampi(int(data.get_value("wings","route",0)),0,wing_unlocked())
 	wing_path=str(data.get_value("wings","moves","")).left(4096)
-	night_route=clampi(int(data.get_value("night","route",Wings.NIGHT_START)),Wings.NIGHT_START,wing_unlocked(true))
+	night_route=clampi(int(data.get_value("night","route",Wings.NIGHT_START)),Wings.NIGHT_START,wing_unlocked(Wings.NIGHT_START))
+	drift_route=clampi(int(data.get_value("drift","route",Wings.DRIFT_START)),Wings.DRIFT_START,wing_unlocked(Wings.DRIFT_START))
+	drift_path=str(data.get_value("drift","moves","")).left(4096)
 	night_path=str(data.get_value("night","moves","")).left(4096)
 	for i in prefs.size():
 		prefs[i]=clampi(int(data.get_value("prefs",str(i),prefs[i])),0,[5,5,1,1,4][i])
@@ -42,19 +46,37 @@ func _init(test=false, location="user://post.cfg"):
 	var log=data.get_value("trip","daily",{})
 	if log is Dictionary: daily=log
 
-func wing_unlocked(night=false):
-	var last=wing_best.size()-1 if night else Wings.NIGHT_START-1
-	var i=wing_best.find(0,Wings.NIGHT_START if night else 0)
+func wing_unlocked(start=0):
+	var last=Wings.last_chart(start)
+	var i=wing_best.find(0,start)
 	return i if i>=0 and i<=last else last
 
-func wing_gold(night=false):
+func wing_gold(start=0):
 	var count=0
-	var start=Wings.NIGHT_START if night else 0
-	var end=wing_best.size() if night else Wings.NIGHT_START
-	for i in range(start,end):
-		if wing_best[i] and wing_best[i]<=Wings.CHARTS[i][2]:
-			count+=1
+	for i in range(start,Wings.last_chart(start)+1):
+		if wing_best[i] and wing_best[i]<=Wings.CHARTS[i][2]: count+=1
 	return count
+
+func chart_route(start):
+	if start==Wings.DRIFT_START: return drift_route
+	if start==Wings.NIGHT_START: return night_route
+	return wing_route
+
+func chart_path(start):
+	if start==Wings.DRIFT_START: return drift_path
+	if start==Wings.NIGHT_START: return night_path
+	return wing_path
+
+func record_chart(idx,input_path):
+	if idx>=Wings.DRIFT_START:
+		drift_route=idx
+		drift_path=input_path
+	elif idx>=Wings.NIGHT_START:
+		night_route=idx
+		night_path=input_path
+	else:
+		wing_route=idx
+		wing_path=input_path
 
 func unlocked():
 	var i=best.find(0)
@@ -67,12 +89,14 @@ func gold():
 	return count
 
 func unlocked_coats():
-	var n=gold()+wing_gold()+wing_gold(true)
+	var n=gold()+wing_gold()+wing_gold(Wings.NIGHT_START)+wing_gold(Wings.DRIFT_START)
 	return int(n>=3)+int(n>=10)+int(n>=20)+int(n>=40)
 
 func save():
 	if read_only: return
 	for i in wing_best.size(): data.set_value("wings",str(i),wing_best[i])
+	data.set_value("drift","route",drift_route)
+	data.set_value("drift","moves",drift_path)
 	data.set_value("night","route",night_route)
 	data.set_value("night","moves",night_path)
 	data.set_value("wings","route",wing_route)

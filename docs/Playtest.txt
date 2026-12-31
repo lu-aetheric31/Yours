@@ -1,0 +1,51 @@
+FLOE POST — Stamp Drift Playtest 1.3.0
+
+Choose the folder for your computer. Extract this entire ZIP first.
+
+macOS
+Open Floe Post.app in the macOS folder. This is an ad-hoc signed
+playtest build and is not notarized. macOS may show a security prompt.
+
+Windows (64-bit)
+Run Floe Post.exe in the Windows folder. Keep Floe Post.pck beside it.
+The executable is unsigned and Windows may show a warning.
+
+Linux (64-bit)
+Run Floe Post.x86_64 in the Linux folder. Keep Floe Post.pck beside it.
+If needed, run chmod +x "Floe Post.x86_64" from that folder, then
+./"Floe Post.x86_64"
+
+HOW TO PLAY
+Choose Stamp Drift to play 16 new deliveries. Skate right to peel up
+a whale stamp. Press Space or controller A, then right to lay it over
+water. Skate right again. You can also click a lit arrow on the ticket.
+Unroll from a stamp to turn at sea. Brass posts keep their stamps.
+
+Choose Night Shift to play 16 lantern deliveries. Use a paper bird to
+carry a spark from a lit lamp to a dark one. Gold dots show its path.
+Lit lamps can supply sparks on the next flight. Deliver every letter
+and light all the lamps to bring the fishing boats home.
+
+For the original 32 flights, choose Paper Wings. Slide to record the distance and direction of
+each move. Space, controller A or the Send button launches your
+paper bird from its perch. Follow the bridge it folds across the sea.
+A new flight replaces your bridge. Watch for red crosses.
+Collect the letters, ring the bells and reach the red mailbox.
+Pause for How to Fly or open the Flight Book.
+
+Coast Route has the original 40 deliveries.
+Arrows / WASD / D-pad to move. Enter / A to select.
+Z / X button to undo. H / Y button for a hint.
+R to restart. Escape / Start to pause.
+Mouse clicks and controller left stick also work.
+
+PLAYTEST FEEDBACK
+Please tell the organizer which platform you used, whether the game
+launched and saved, where you got stuck, and anything confusing.
+Include the route number and steps to reproduce any bugs.
+
+Windows and Linux builds have had their game data checked on macOS.
+Native testing on those platforms is still pending.
+
+Game runs offline. See each platform folder for the play guide
+and Godot license notices.

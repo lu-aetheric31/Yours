@@ -2,6 +2,8 @@
 extends "res://game/folds.gd"
 const Ice=preload("res://game/ice.gd")
 const Wings=preload("res://game/wings.gd")
+const Stamps=preload("res://game/stamps.gd")
+var aiming=false
 var wing_mode=false
 var page="menu"
 var chapter=0
@@ -31,14 +33,24 @@ var new_coat=false
 var particles=[]
 var plates={}
 
+func drift_mode():
+	return wing_mode and chapter>=6
+
 func night_shift():
-	return wing_mode and chapter>=4
+	return wing_mode and chapter in [4,5]
+
+func chart_start():
+	return Wings.chapter_start(chapter*8) if wing_mode else 0
+
+func chart_menu():
+	return 8 if drift_mode() else (7 if night_shift() else 6)
 
 func flight_name():
+	if drift_mode(): return "Stamp Drift"
 	return "Night shift" if night_shift() else "Paper wings"
 
 func local_number():
-	return number-Wings.NIGHT_START if night_shift() else number
+	return number-chart_start()
 
 func burst(pos,tint,count,strength=1.0):
 	if book.prefs[3]: return
@@ -72,6 +84,7 @@ func warp_step():
 
 func duration():
 	if book.prefs[3]: return .022
+	if sending() and drift_mode(): return .14
 	if sending(): return .18+.115*ice.flight(state.z,state.y).length
 	return .24 if warp_step() else .082
 
@@ -102,7 +115,7 @@ func option(id,t,x,y,w,h=23):
 	label(t,x+w*.5,y+floor((h-7)*.5),NIGHT if on else SNOW,1,1,2)
 
 func sending():
-	return wing_mode and heading==4 and not trail.is_empty()
+	return wing_mode and heading>=4 and not trail.is_empty()
 
 # The dotted forecast, time-sliced bridge and final result use the same
 # flight paths. Both birds start together, even when one hits the edge.
@@ -329,32 +342,40 @@ func letterhead(title,subtitle):
 	label(title,320,79,NIGHT,2,1)
 
 func briefing(t):
-	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay"]
+	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks"]
 	var lines=[
 		["Slide to record a direction and distance.","Send the bird from its green perch. It copies","your slides, folding water into a paper bridge.","Skate over the bridge and deliver the mail."],
 		["Nell can't see the post through the fog.","Fly over each gold bell to ring it.","A bell stays rung even if its bridge is gone.","Collect all the letters and reach the mailbox."],
 		["The pinwheels turn a bird to its right.","The rest of its flight turns with it, even","in the middle of a slide. Follow the dots","to see exactly where it will land."],
 		["Two birds share your flight plan.","The purple bird swaps left and right.","Both fly at once. One can ring a bell","while its twin builds your way across."],
 		["The fishing boats have lost the shore.","Skate a path, then send your paper bird.","Fly over a lit lamp to take a spark.","Carry it to a dark one to light the way."],
-		["The purple bird mirrors east and west.","Each bird can carry one spark at a time.","A lamp you light becomes a new source","on your next flight. Bring the fleet home."]
+		["The purple bird mirrors east and west.","Each bird can carry one spark at a time.","A lamp you light becomes a new source","on your next flight. Bring the fleet home."],
+		["Skate off a whale stamp to peel it up.","Press Space or A, then choose a direction","to unroll your stamps across open water.","Cross the strip to collect the stamps again."],
+		["A brass post keeps the stamp you put on it.","Cover every post and deliver the letters.","Skating onto a covered post stops you.","Save enough stamps to make it back."]
 	]
-	letterhead(titles[chapter],flight_name()+"   /   %02d   %s"%[chapter%4+1,Wings.REGIONS[chapter]])
-	for j in 4: paper_tile(Vector2(260+j*40,148),34)
-	if chapter==1: buoy(Vector2(340,142),false)
-	if chapter==2: spinner(Vector2(340,142),t)
-	if chapter>=4:
-		lantern(Vector2(300,140),true)
-		lantern(Vector2(380,140),false)
-		for j in 4: star(317+j*14,137,2,GOLD)
-	if chapter in [3,5]: glider(Vector2(407,126),1.85,t,true)
-	glider(Vector2(235+round(sin(t*1.5)*18),120+round(cos(t*2)*4)),2,t)
+	letterhead(titles[chapter],flight_name()+"   /   %02d   %s"%[chapter-chart_start()/8+1,Wings.REGIONS[chapter]])
+	if drift_mode():
+		for i in 3: postage(Vector2(265+i*55,137),1.05,sin(t*2+i)*.09)
+		if chapter==7: tack(Vector2(375,137),true)
+		arrow(Vector2(217,137),0)
+		arrow(Vector2(423,137),0)
+	else:
+		for j in 4: paper_tile(Vector2(260+j*40,148),34)
+		if chapter==1: buoy(Vector2(340,142),false)
+		if chapter==2: spinner(Vector2(340,142),t)
+		if chapter>=4:
+			lantern(Vector2(300,140),true)
+			lantern(Vector2(380,140),false)
+			for j in 4: star(317+j*14,137,2,GOLD)
+		if chapter in [3,5]: glider(Vector2(407,126),1.85,t,true)
+		glider(Vector2(235+round(sin(t*1.5)*18),120+round(cos(t*2)*4)),2,t)
 	for j in 4: label(lines[chapter][j],320,181+j*18,DEEP,1,1,2)
-	option(0,"Take flight",141,267,174,28)
-	option(1,"Flight book",325,267,174,28)
+	option(0,"Start route" if drift_mode() else "Take flight",141,267,174,28)
+	option(1,"Stamp book" if drift_mode() else "Flight book",325,267,174,28)
 
 func instructions():
 	panel(83,22,474,313)
-	title_text("Flight school",320,45,SNOW,2,1)
+	title_text("Stamp drift" if drift_mode() else "Flight school",320,45,SNOW,2,1)
 	var tips=[
 		["Record","The plan keeps your most recent slides."],
 		["Send","A or click Send. Start from solid ice." if pad else "Space or click Send. Start from solid ice."],
@@ -365,7 +386,18 @@ func instructions():
 		["Wind","Pinwheels turn the remaining path clockwise."],
 		["Twins","Purple swaps east and west. Both fly at once."],
 		["Gold","Each slide and each send counts as one move."]]
-	if night_shift():
+	if drift_mode():
+		tips=[
+			["Peel","Leave a whale stamp to add it to your roll."],
+			["Aim","Space or A, then point toward open water."],
+			["Unroll","Tap a ticket arrow to lay a strip directly."],
+			["Reach","Fill the gap or use up your roll."],
+			["Cancel","Press Space or A again. It costs no moves."],
+			["Reuse","Cross a strip to peel it up behind you."],
+			["Turn","Unroll from a stamp to turn at sea."],
+			["Posts","Each post keeps a stamp and stops your slide."],
+			["Gold","One slide or one strip costs one move."]]
+	elif night_shift():
 		tips[5]=["Lamps","Fly from a lit lamp to a dark one."]
 		tips[8]=["Sparks","New lamps supply sparks on later flights."]
 	for i in tips.size():
@@ -377,18 +409,18 @@ func instructions():
 
 func flights():
 	panel(80,34,480,292)
-	label("Flight book   /   "+flight_name(),320,52,CYAN,1,1,2)
+	label(("Stamp book" if drift_mode() else "Flight book")+"   /   "+flight_name(),320,52,CYAN,1,1,2)
 	title_text(Wings.REGIONS[chapter],320,73,SNOW,2,1)
 	option(9,"<",108,67,33)
 	option(10,">",499,67,33)
-	var count=2 if night_shift() else 4
-	var offset=Wings.NIGHT_START if night_shift() else 0
-	for i in count: rect(323-count*7+i*14,99,9,3,GOLD if chapter%4==i else BLUE)
+	var count=2 if chart_start() else 4
+	var offset=chart_start()
+	for i in count: rect(323-count*7+i*14,99,9,3,GOLD if chapter-offset/8==i else BLUE)
 	for j in 8:
 		var idx=chapter*8+j
 		var x=107+(j%4)*109
 		var y=114+(j/4)*56
-		var locked=idx>book.wing_unlocked(night_shift())
+		var locked=idx>book.wing_unlocked(chart_start())
 		hits[j]=Rect2(x,y,99,45)
 		slab(x-2,y-2,103,50,GOLD if cursor==j else NIGHT,4)
 		slab(x,y,99,45,DEEP if locked else BLUE,3)
@@ -402,25 +434,27 @@ func flights():
 		var idx=chapter*8+cursor
 		var line=Wings.CHARTS[idx][0]+"  /  Par "+str(Wings.CHARTS[idx][2])
 		if book.wing_best[idx]: line+="  /  Best "+str(book.wing_best[idx])
-		if idx>book.wing_unlocked(night_shift()): line="Deliver flight %02d to open this letter."%(idx-offset)
+		if idx>book.wing_unlocked(chart_start()): line="Finish route %02d to open this letter."%(idx-offset)
 		label(line,320,231,SUN,1,1)
 	option(8,"Main menu",108,259,144)
 	blit(sprites.stamp,393,265)
-	label("%02d / %02d"%[book.wing_gold(night_shift()),count*8],420,268,GOLD)
+	label("%02d / %02d"%[book.wing_gold(chart_start()),count*8],420,268,GOLD)
 	label(("LB / RB" if pad else "Q / E")+"  Change coast",320,300,PALE,1,1)
 
 func wing_receipt():
 	panel(155,54,330,265)
 	var perfect=inputs.length()<=ice.par
-	glider(Vector2(320,103),2.4,clock if not book.prefs[3] else 0)
+	if drift_mode(): postage(Vector2(320,99),1.45,-.12)
+	else: glider(Vector2(320,103),2.4,clock if not book.prefs[3] else 0)
 	title_text("Gold stamp!" if perfect else "Delivered!",320,137,GOLD if perfect else SNOW,2,1)
 	label("Moves %d   /   Par %d   /   Best %d"%[inputs.length(),ice.par,book.wing_best[number]],320,166,PALE,1,1)
-	var launches=inputs.count("4")
+	var launches=inputs.count("4")+inputs.count("5")+inputs.count("6")+inputs.count("7")
 	var line="%d slides   /   %d flight%s"%[inputs.length()-launches,launches,"s" if launches!=1 else ""]
+	if drift_mode(): line=line.replace("flight","strip")
 	label("New color in Settings!" if new_coat else line,320,184,SUN,1,1)
-	option(0,"Read reply" if number%8==7 else "Next flight",189,207,262,27)
+	option(0,"Read reply" if number%8==7 else ("Next route" if drift_mode() else "Next flight"),189,207,262,27)
 	option(1,"Retry",189,246,123,26)
-	option(2,"Flight book",324,246,127,26)
+	option(2,"Stamp book" if drift_mode() else "Flight book",324,246,127,26)
 	option(3,"Watch replay",189,280,262,24)
 
 func wing_letter():
@@ -430,9 +464,11 @@ func wing_letter():
 		["A sailor's knot","I tied a ribbon to the wheel so you could","see the wind change. It came back to me","folded into the shape of my ship.","I have put it under glass.","Bo"],
 		["Return address","Two birds arrived at opposite windows.","Each brought half a map. Fold them together","and the creases spell out your own address.","Come home. We've saved you a seat.","The whole coast"],
 		["At the rail","I watched the lights come on one by one.","The crew cheered at the fourth. I asked","why that one. They said it was the first","light they could see from home.","Bo"],
-		["The long table","We counted every boat into the harbour.","Then a paper bird landed in the butter.","We made room for one more. Hurry home","before it tries to fold the pancakes.","Kit and the night crew"]
+		["The long table","We counted every boat into the harbour.","Then a paper bird landed in the butter.","We made room for one more. Hurry home","before it tries to fold the pancakes.","Kit and the night crew"],
+		["Small migration","I drew a whale on each stamp so the mail","could swim. This morning I saw a whole","pod of them coming up the harbour wall","on the heels of a very small penguin.","Pip, the printmaker"],
+		["Places to stay","I found the whales you left on the posts.","I marked each one on my chart. Now when","the fog comes in, I can steer home by","following the little red whales.","Bo, aboard the Petrel"]
 	][chapter]
 	letterhead(mail[0],"Reply from "+Wings.REGIONS[chapter])
 	for i in 4: label(mail[i+1],320,127+21*i,DEEP,1,1,2)
 	label("- "+mail[5],487,222,PETROL,1,2,2)
-	option(0,"Journey complete" if number in [31,47] else "Next coast",225,267,190,28)
+	option(0,"Journey complete" if number==Wings.last_chart(chart_start()) else "Next coast",225,267,190,28)

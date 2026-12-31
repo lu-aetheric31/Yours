@@ -3,8 +3,9 @@
 extends "res://game/ice.gd"
 
 const CHARTS = preload("res://game/airmail.gd").CHARTS
-const REGIONS = ["Paper Strait", "Bellwater", "Clockwind Cape", "Mirror Reach", "Wickwater", "Ember Narrows"]
+const REGIONS = ["Paper Strait", "Bellwater", "Clockwind Cape", "Mirror Reach", "Wickwater", "Ember Narrows", "Ribbon Reef", "Copper Keys"]
 const NIGHT_START = 32
+const DRIFT_START = 48
 const SEND = 4
 const SHIFT = 18
 const PLAN = (1 << SHIFT) - 1
@@ -21,6 +22,14 @@ var bridge_ids := {0: 0}
 var tape_mask: int
 var wind := true
 var twin := true
+
+static func chapter_start(idx:int)->int:
+	if idx>=DRIFT_START: return DRIFT_START
+	return NIGHT_START if idx>=NIGHT_START else 0
+
+static func last_chart(start:int)->int:
+	if start==DRIFT_START: return CHARTS.size()-1
+	return DRIFT_START-1 if start==NIGHT_START else NIGHT_START-1
 
 func _init(index: int, use_wind := true, use_twin := true, use_relay := true):
 	super(-1)

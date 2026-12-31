@@ -125,3 +125,50 @@ func lantern(p,lit,scale_factor=1.0):
 		rect(0,2,2,4,NIGHT)
 		rect(-4,5,10,2,NIGHT)
 	draw_set_transform(Vector2.ZERO)
+
+# Perforated tickets carry a tiny humpback and two rows of surf.
+func postage(p,sz=1.0,angle=0.0):
+	draw_set_transform(p.round(),angle,Vector2.ONE*sz)
+	slab(-20,-18,40,40,NIGHT,3)
+	slab(-20,-20,40,40,PAGE,2)
+	for j in 7:
+		var a=-16+j*5
+		for side in [-1,1]:
+			rect(a,side*19-1,2,2,PETROL)
+			rect(side*19-1,a,2,2,PETROL)
+	rect(-16,-16,32,32,Color("b33354"))
+	rect(-15,-15,30,30,Color("ea5664"))
+	rect(-14,-14,28,12,Color("ff8268"))
+	star(9,-9,3,SUN)
+	for j in 3:
+		rect(-9+j*3,-9-abs(j-1)*2,2,2,SNOW)
+	rect(-6,-7,2,3,SNOW)
+	slab(-12,-4,18,12,NIGHT,3)
+	slab(-11,-4,16,9,BLUE,3)
+	rect(-8,-4,10,2,Color("5386ad"))
+	rect(-10,3,13,3,PAGE)
+	rect(-8,0,2,2,NIGHT)
+	rect(3,0,5,5,NIGHT)
+	rect(7,-3,3,5,NIGHT)
+	rect(5,-5,4,3,NIGHT)
+	rect(9,-6,4,4,NIGHT)
+	for j in 5:
+		rect(-14+6*j,8+j%2,5,2,SNOW)
+		rect(-13+6*j,11-j%2,4,2,FOAM)
+	draw_set_transform(Vector2.ZERO)
+
+func tack(p,filled,scale_factor=1.0):
+	draw_set_transform(p.round(),0,Vector2.ONE*scale_factor)
+	slab(-12,-10,25,24,NIGHT,6)
+	slab(-11,-11,23,23,Color("bf672d"),6)
+	slab(-10,-10,21,19,GOLD,5)
+	slab(-8,-8,17,16,SUN,4)
+	slab(-7,-7,15,15,Color("99502c"),4)
+	slab(-6,-5,13,12,RASPBERRY if filled else NIGHT,3)
+	if filled:
+		for i in 4: rect(-4+i,i-1,2,2,SNOW)
+		for i in 6: rect(-1+i,2-i,2,2,SNOW)
+	else:
+		rect(-3,0,7,1,SUN)
+		rect(0,-3,1,7,SUN)
+	draw_set_transform(Vector2.ZERO)

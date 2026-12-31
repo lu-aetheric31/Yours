@@ -211,19 +211,25 @@ function letterhead(title,subtitle) {
   label(title,320,79,C.night,2,1);
 }
 function briefing() {
-  letterhead(DATA.titles[chapter],flightTitle()+"   /   "+two(chapter%4+1)+"   "+DATA.regions[chapter]);
-  for (let j=0;j<4;j++) envelope(260+j*40,148,34);
-  if (chapter===1) bell(340,142,false);
-  if (chapter===2) pinwheel(340,142);
-  if (chapter>=4) {
-    lantern(300,140,true); lantern(380,140,false);
-    for (let j=0;j<4;j++) star(317+j*14,137,2,C.gold);
+  letterhead(DATA.titles[chapter],flightTitle()+"   /   "+two(chapter-offset(chapter*8)/8+1)+"   "+DATA.regions[chapter]);
+  if (isDrift()) {
+    for (let j=-1;j<=1;j++) postage(320+j*43,137+Math.sin(t*2+j)*3,.95);
+    if (chapter===7) tack(320,134+Math.sin(t*2)*3,true,.85);
+    arrow(234,137,0); arrow(406,137,2);
+  } else {
+    for (let j=0;j<4;j++) envelope(260+j*40,148,34);
+    if (chapter===1) bell(340,142,false);
+    if (chapter===2) pinwheel(340,142);
+    if (chapter>=4) {
+      lantern(300,140,true); lantern(380,140,false);
+      for (let j=0;j<4;j++) star(317+j*14,137,2,C.gold);
+    }
+    if (chapter===3 || chapter===5) glider(407,126,1,1.85);
+    glider(235+Math.sin(t*1.5)*18,120+Math.cos(t*2)*4,0,2);
   }
-  if (chapter===3 || chapter===5) glider(407,126,1,1.85);
-  glider(235+Math.sin(t*1.5)*18,120+Math.cos(t*2)*4,0,2);
   DATA.briefings[chapter].forEach((line,i)=>label(line,320,181+i*18,C.deep,1,1));
-  button(0,"Take flight",141,267,174,28);
-  button(1,"Flight book",325,267,174,28);
+  button(0,isDrift()?"Start route":"Take flight",141,267,174,28);
+  button(1,isDrift()?"Stamp book":"Flight book",325,267,174,28);
 }
 function reply() {
   const wings=page==="airletter";
@@ -231,5 +237,5 @@ function reply() {
   letterhead(title,"Reply from "+(wings?DATA.regions:coasts)[chapter]);
   for (let j=0;j<4;j++) label(lines[j],320,127+j*21,C.deep,1,1);
   label("- "+lines[4],487,222,C.petrol,1,2);
-  button(0,(chapter===3 || chapter===5)?"Journey complete":"Next coast",225,267,190,28);
+  button(0,(chapter===3 || chapter===5 || chapter===7)?"Journey complete":"Next coast",225,267,190,28);
 }
