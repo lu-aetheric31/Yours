@@ -8,5 +8,6 @@ trap 'rmdir "$tmp"' EXIT
 "$GODOT" --headless --script tests/solve.gd
 "$GODOT" --headless --script tests/airmail.gd
 "$GODOT" --headless --script tests/stamps.gd
+"$GODOT" --headless --script tests/swing.gd
 FLOE_TEST_PATH="$tmp/profile.cfg" "$GODOT" --headless --script tests/profile.gd
 "$GODOT" --headless --script tests/play.gd -- --test

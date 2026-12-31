@@ -216,3 +216,66 @@ func ink_pad(p,flower=false,face=0,sz=1.0,angle=0.0):
 			rect(j-2,j-2,5,5,NIGHT)
 		for j in range(-10,11): rect(j-1,j-1,3,3,FADE)
 	draw_set_transform(Vector2.ZERO)
+
+# Wooden flanges, striped parcel twine and a badge with a turning arrow.
+func spool(p,reverse=false,sz=1.0,angle=0.0):
+	draw_set_transform(p.round(),angle,Vector2.ONE*sz)
+	var edge=Color("1361a1") if reverse else Color("b44d22")
+	var hue=Color("2eaef5") if reverse else Color("ff9729")
+	var shine=CYAN if reverse else SUN
+	slab(-13,-13,27,29,NIGHT,3)
+	for k in 2:
+		var y=-17+k*26
+		slab(-17,y,35,10,NIGHT,4)
+		slab(-15,y+1,31,6,Color("98452e"),2)
+		slab(-14,y+1,29,4,Color("e5934b"),2)
+		rect(-11,y+1,21,1,PAGE)
+		rect(-9,y+3,6,1,Color("ba6030"))
+	for j in 6:
+		rect(-11,-8+j*3,23,3,edge)
+		rect(-11,-9+j*3,23,2,hue if j%2 else SNOW)
+		rect(-8,-9+j*3,6,1,shine)
+	slab(-10,-10,21,21,NIGHT,6)
+	slab(-9,-9,19,19,edge,5)
+	slab(-8,-8,17,16,hue,5)
+	slab(-7,-7,15,14,NIGHT,4)
+	# Quarter-circle arrow with the tip moving down the right edge for gold.
+	var face=[
+		"...######....",
+		"..########...",
+		".###....###..",
+		"###......##..",
+		"##.......##..",
+		"##.....######",
+		"##......####.",
+		"##.......##..",
+		"###..........",
+		".###.........",
+		"..######.....",
+		"...#####....."]
+	for y in face.size():
+		for x in 13:
+			if face[y][x]=="#": rect((6-x) if reverse else (x-6),y-6,1,1,shine)
+	draw_set_transform(Vector2.ZERO)
+
+func wax_seal(p,pressed=false,sz=1.0):
+	draw_set_transform(p.round(),0,Vector2.ONE*sz)
+	for side in [-1,1]:
+		var x=side*6
+		rect(x-3,6,7,11,NIGHT)
+		rect(x-2,6,5,10,FOAM if pressed else Color("ed5361"))
+		rect(x,15,1,2,NIGHT)
+	slab(-13,-14,27,28,NIGHT,7)
+	slab(-12,-13,25,24,PETROL if pressed else Color("b82650"),7)
+	slab(-11,-12,23,20,FOAM if pressed else Color("ff6264"),6)
+	slab(-8,-9,17,16,PETROL if pressed else Color("a62f4c"),4)
+	if pressed:
+		for i in 5: rect(-6+i,-3+i,3,3,SNOW)
+		for i in 8: rect(-2+i,1-i,3,3,SNOW)
+	else:
+		for j in 5:
+			rect(-2-j,-6+j,4+j*2,2,SUN)
+			rect(-6+j,-1+j,12-j*2,1,GOLD)
+		rect(-2,-4,4,5,RASPBERRY)
+		rect(-1,2,2,1,DEEP)
+	draw_set_transform(Vector2.ZERO)

@@ -24,6 +24,8 @@ class Sheet extends "res://game/view.gd":
 		tack(Vector2(393,201),false)
 		tack(Vector2(435,201),true)
 		for k in 2:
+			spool(Vector2(490+k*48,174),k==1)
+			wax_seal(Vector2(490+k*48,222),k==1)
 			for face in 3:
 				ink_pad(Vector2(490+k*48,28+face*48),k==1,face)
 
@@ -31,9 +33,9 @@ func _initialize():
 	call_deferred("render_sheet")
 
 func render_sheet():
-	for i in [4,5,6,7,8,9]:
+	for i in range(4,13):
 		var plate=preload("res://game/coast.gd").new().paint(i,false)
-		var name=["night","drift","copy"][i/2-2]+str(i%2)
+		var name="swing"+str(i-10) if i>=10 else ["night","drift","copy"][i/2-2]+str(i%2)
 		plate.get_image().save_png("res://web-playtest/"+name+".png")
 	root.transparent_bg=true
 	var sheet=Sheet.new()

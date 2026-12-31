@@ -51,6 +51,9 @@ func won(state: Vector3i) -> bool:
 func water(i: int, broken: int) -> bool:
 	return cells[i] == "~" or (cells[i] == "X" and (broken & fissures[i]) != 0)
 
+func blocks(i:int,z:int)->bool:
+	return cells[i]=="#" or water(i,z)
+
 # State holds the tile, collected letter mask, and broken ice mask.
 # Recording intermediate states lets the renderer follow the exact same rules.
 func slide(state: Vector3i, dir: int, trail = null) -> Vector3i:
@@ -60,7 +63,7 @@ func slide(state: Vector3i, dir: int, trail = null) -> Vector3i:
 		if p.x < 0 or p.x >= width or p.y < 0 or p.y >= height:
 			break
 		var next := p.x + p.y * width
-		if cells[next] == "#" or water(next, state.z):
+		if blocks(next,state.z):
 			break
 		if fissures.has(state.x):
 			state.z |= fissures[state.x]

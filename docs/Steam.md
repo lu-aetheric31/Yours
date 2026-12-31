@@ -4,7 +4,7 @@
 
 **Short description**
 
-Skate a flight path for an origami bird. It copies your turns and folds a bridge across the sea. Peel up postage stamps and reuse them to turn a corner on open water. Help a little penguin deliver the mail in 120 cozy puzzles.
+Skate a flight path for an origami bird. It copies your turns and folds a bridge across the sea. Peel up postage stamps and swing across open water on a spool of twine. Help a little penguin deliver the mail in 144 cozy puzzles.
 
 **About the game**
 
@@ -20,12 +20,14 @@ Your next delivery is on the other side of the bay. The only way across is to wr
 
 **Make two prints with one stamp.** A diamond on the far side of the bay takes the same print as the one at your feet. Skate off both to recover the stamp. In 16 Carbon Copy puzzles, weave diamond and flower prints together to reach the next island.
 
+**Leave a brake behind you.** Swing across the bay on a spool of twine. When you land, the spool rolls onto the ice where you took off. Can you put it in just the right spot to stop your next slide? Over 24 Spool Swing puzzles, reverse direction and press red wax seals with the weight of the spool.
+
 **Take the coast route.** There are 40 more deliveries on cracking ice, wooden docks and star tunnels, plus a daily puzzle you can play offline.
 
 - See the flight path and the tiles you'll lose before you send.
 - Take your time, undo a whole flight or ask for a hint from where you stand.
-- Replay your own Paper Wings, Night Shift, Stamp Drift or Carbon Copy delivery.
-- Reread letters from the people you helped in all 14 regions.
+- Replay your own Paper Wings, Night Shift, Stamp Drift, Carbon Copy or Spool Swing delivery.
+- Reread letters from the people you helped in all 17 regions.
 - Earn gold stamps and unlock new hats and scarves.
 
 **Suggested tags**
@@ -48,7 +50,7 @@ Before a public release, test installation, launch, saving, controllers and reso
 
 ## Store artwork
 
-The [store folder](store) includes main, small, header and vertical capsules and fourteen 1920 × 1080 gameplay captures. Lead with [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
+The [store folder](store) includes main, small, header and vertical capsules and seventeen 1920 × 1080 gameplay captures. Lead with [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
 
 ## Suggested content survey disclosure
 

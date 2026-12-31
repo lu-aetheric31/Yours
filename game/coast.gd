@@ -11,7 +11,10 @@ const PALETTES = [
 	["103c61","47a3b0","ffe59d","8cffda","528591","275572","257f98","0b2445"],
 	["39204e","bf5863","ffcc77","f6b4ad","904762","502e50","98485a","241d3c"],
 	["072849","166ba3","bfeec8","80ffc1","466aac","193364","166588","091b3e"],
-	["241153","854caf","f9a4be","ff83da","93569b","35185a","644390","1c1744"]
+	["241153","854caf","f9a4be","ff83da","93569b","35185a","644390","1c1744"],
+	["142252","5475ae","ffdc94","ffb968","827ba1","2f3762","37699d","09173c"],
+	["091b50","2f8d9d","d8ffdd","62fff4","5e93b3","233866","146f96","101937"],
+	["261549","8e4068","ff9651","ff9c96","ab607b","392254","983b58","21163e"]
 ]
 const INK=Color("101936")
 const ICE=Color("c0efff")
@@ -197,7 +200,28 @@ func paint(ch:int,menu:bool):
 			glow(x-5,y-3,13,Color("ffb549"),.74)
 			for j in 9:
 				band(x-8+int(sin(j*2)*3),y+7+j*2,8-j/2,1,img.get_pixel(x,y+8).lerp(Color("ffb244"),.65-j*.06))
-	if ch>=8:
+	if ch>=10:
+		# Moored mail balloons over the ropewalks.
+		for balloon in [[41,99,14],[592,92,19],[123,68,8],[460,75,9]]:
+			var x=balloon[0]
+			var y=balloon[1]
+			var r=balloon[2]
+			var hue=Color("46b8dc") if ch==11 else Color("f16b53")
+			for j in range(-r,r+1):
+				var w=roundi(sqrt(r*r-j*j)*(1-.36*maxf(0,float(j)/r)))
+				band(x-w-1,y+j,w*2+3,1,INK)
+				band(x-w,y+j,w*2+1,1,hue.darkened(.22))
+				band(x-w*.72,y+j,1+w*1.27,1,Color("ffe7aa"))
+				band(x-w*.33,y+j,1+w*.59,1,hue)
+				if j<-r*.25: dot(x-w/2,y+j,Color("fffbdf"))
+			for k in 7:
+				dot(x-4+k/4,y+r+k,INK)
+				dot(x+4-k/4,y+r+k,INK)
+			band(x-4,y+r+6,9,5,INK)
+			band(x-3,y+r+6,7,2,Color("eea365"))
+			glow(x,y+r+5,9,Color("ffe3aa"),.6)
+			band(x-1,y+r+4,3,2,Color("fff5ac"))
+	elif ch>=8:
 		# The bay's paired printing houses and their reflected window lights.
 		for place in [[43,198],[87,310],[607,240]]:
 			var x=place[0]

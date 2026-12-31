@@ -1,4 +1,4 @@
-FLOE POST — Carbon Copy Playtest 1.4.0
+FLOE POST — Spool Swing Playtest 1.5.0
 
 Choose the folder for your computer. Extract this entire ZIP first.
 
@@ -16,6 +16,14 @@ If needed, run chmod +x "Floe Post.x86_64" from that folder, then
 ./"Floe Post.x86_64"
 
 HOW TO PLAY
+Choose Spool Swing for 24 new routes. On the first one, skate right,
+press Space or controller A to swing, then skate right to deliver.
+
+Mint dots show where to line up. Check the landing ring, then swing.
+The spool rolls to your old spot, blocking it. A gold spool turns
+clockwise and a blue one turns counterclockwise. In Sealing Cove,
+swing FROM every wax seal so the spool lands on it.
+
 Choose Carbon Copy and Start Route. Skate right to pick up the whale
 stamp. Press Space or controller A, then right to print on BOTH diamond
 pads. Skate right again to deliver your letter. You can also tap a lit
@@ -35,9 +43,9 @@ carry a spark from a lit lamp to a dark one. Gold dots show its path.
 Lit lamps can supply sparks on the next flight. Deliver every letter
 and light all the lamps to bring the fishing boats home.
 
-For the original 32 flights, choose Paper Wings. Slide to record the distance and direction of
-each move. Space, controller A or the Send button launches your
-paper bird from its perch. Follow the bridge it folds across the sea.
+For the original 32 flights, choose Paper Wings. Slide to record the
+distance and direction of each move. Space, controller A or the Send
+button launches your paper bird. Follow the bridge it folds at sea.
 A new flight replaces your bridge. Watch for red crosses.
 Collect the letters, ring the bells and reach the red mailbox.
 Pause for How to Fly or open the Flight Book.
@@ -51,6 +59,7 @@ Mouse clicks and controller left stick also work.
 PLAYTEST FEEDBACK
 Please tell the organizer which platform you used, whether the game
 launched and saved, where you got stuck, and anything confusing.
+Could you tell where the spool would move before you took off?
 Include the route number and steps to reproduce any bugs.
 
 Windows and Linux builds have had their game data checked on macOS.

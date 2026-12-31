@@ -30,22 +30,22 @@ def gd_array(file, name, count):
 
 data = {
     "routes": gd_array("routes.gd", "BOOK", 100),
-    "charts": gd_array("airmail.gd", "CHARTS", 80),
-    "regions": gd_array("wings.gd", "REGIONS", 10),
-    "titles": gd_array("air_view.gd", "titles", 10),
-    "briefings": gd_array("air_view.gd", "lines", 10),
-    "replies": gd_array("air_view.gd", "mail", 10),
+    "charts": gd_array("airmail.gd", "CHARTS", 104),
+    "regions": gd_array("wings.gd", "REGIONS", 13),
+    "titles": gd_array("air_view.gd", "titles", 13),
+    "briefings": gd_array("air_view.gd", "lines", 13),
+    "replies": gd_array("air_view.gd", "mail", 13),
     "cards": gd_array("view.gd", "CARDS", 4),
     "glyphs": json.loads((web / "glyphs.json").read_text()),
     "images": {p.stem: uri(p, "image/png") for p in sorted(web.glob("*.png"))},
     "music": uri(root / "art/winter.ogg", "audio/ogg"),
 }
 script = "\n".join((web / name).read_text(encoding="utf8") for name in
-                   ["rules.js", "game.js", "flight.js", "drift.js", "view.js", "input.js"])
+                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "view.js", "input.js"])
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Carbon Copy Playtest</title>
+<title>Floe Post — Spool Swing Playtest</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -55,17 +55,23 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 @media(max-height:535px){canvas{width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh)}p{display:none}}
 @media(max-width:640px) and (orientation:portrait){main:after{content:'Turn your screen sideways for a larger board.';margin-top:12px;color:#ffca58}}
 </style></head><body><main>
-<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird or unroll stamps.">Enable JavaScript to play.</canvas>
-<p>Arrows / WASD to skate · Space to send or unroll · Z undo · H hint · R restart · Esc pause</p>
+<canvas width="640" height="360" aria-label="Floe Post. Use arrow keys to skate and Space to send a paper bird, unroll stamps or swing.">Enable JavaScript to play.</canvas>
+<p>Arrows / WASD to skate · Space to send, unroll or swing · Z undo · H hint · R restart · Esc pause</p>
 <p>Click or tap to play with sound. <button id="fs">Fullscreen</button></p></main>
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    CARBON COPY    /    BROWSER PLAYTEST 1.4
+guide = """FLOE POST    /    SPOOL SWING    /    BROWSER PLAYTEST 1.5
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
+
+Choose Spool Swing and Start Route. Slide right, press Space or tap
+Swing, then slide right again. Line up in the same row or column as the
+spool. Mint dots mark possible takeoffs. The ring shows your landing.
+The spool moves to the spot you jumped from. Gold turns clockwise, blue
+turns counterclockwise. In Sealing Cove, swing FROM each red wax seal.
 
 Choose Carbon Copy and Start Route. Skate right to pick up the whale
 stamp. Press Space or controller A, then right to print on BOTH diamond
@@ -100,7 +106,7 @@ bells, follow the pinwheels and guide the mirrored birds. Pause for
 How to Fly or the Flight Book. Watch Replay shows your last delivery.
 
 Arrows / WASD / D-pad / left stick     Skate or navigate
-Space / Enter / controller A           Confirm, send a bird or unroll
+Space / Enter / controller A           Confirm, send, unroll or swing
 Z / Backspace / controller X           Cancel aiming or undo a move
 H / controller Y                       Hint
 R / controller Back                    Restart
@@ -110,14 +116,14 @@ Q / E or shoulder buttons              Change region in a book
 Click or tap toward a destination to skate. Right-click to undo.
 Use the on-screen buttons for controls. Turn phones sideways to play.
 
-All five campaigns save separately. There are 120 deliveries, plus
-Daily Post. Saves stay in this browser when
-local storage is available. Keep the file in the same place and use the
-same browser. Private windows and some browsers can limit local saves.
+All six campaigns save separately. There are 144 deliveries, plus
+Daily Post. Progress stays in your browser when local storage is
+available. Keep the file in the same place and use the same browser.
+Private windows and some browsers can limit local saves.
 The main Godot game has its own saves.
 
 Please report your device, browser, flight or route number and what
-happened. When did you first notice how to get your stamp back?
+happened. Was it clear where the spool would go after your swing?
 """
 
 out.mkdir(exist_ok=True)

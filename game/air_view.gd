@@ -2,6 +2,7 @@
 extends "res://game/folds.gd"
 const Ice=preload("res://game/ice.gd")
 const Wings=preload("res://game/wings.gd")
+const Swing=preload("res://game/swing.gd")
 const Stamps=preload("res://game/stamps.gd")
 var aiming=false
 var wing_mode=false
@@ -33,11 +34,21 @@ var new_coat=false
 var particles=[]
 var plates={}
 
+func swing_mode():
+	return wing_mode and chapter>=10
+
+func chart_pages():
+	return (Wings.last_chart(chart_start())-chart_start()+1)/8
+
+func chart_book():
+	if swing_mode(): return "Swing book"
+	return "Stamp book" if drift_mode() else "Flight book"
+
 func drift_mode():
-	return wing_mode and chapter>=6
+	return wing_mode and chapter in [6,7,8,9]
 
 func carbon():
-	return wing_mode and chapter>=8
+	return wing_mode and chapter in [8,9]
 
 func night_shift():
 	return wing_mode and chapter in [4,5]
@@ -46,10 +57,12 @@ func chart_start():
 	return Wings.chapter_start(chapter*8) if wing_mode else 0
 
 func chart_menu():
+	if swing_mode(): return 10
 	if carbon(): return 9
 	return 8 if drift_mode() else (7 if night_shift() else 6)
 
 func flight_name():
+	if swing_mode(): return "Spool Swing"
 	if carbon(): return "Carbon Copy"
 	if drift_mode(): return "Stamp Drift"
 	return "Night shift" if night_shift() else "Paper wings"
@@ -89,6 +102,7 @@ func warp_step():
 
 func duration():
 	if book.prefs[3]: return .022
+	if sending() and swing_mode(): return .48+.085*ice.radius(state)
 	if sending() and drift_mode(): return .14
 	if sending(): return .18+.115*ice.flight(state.z,state.y).length
 	return .24 if warp_step() else .082
@@ -347,7 +361,7 @@ func letterhead(title,subtitle):
 	label(title,320,79,NIGHT,2,1)
 
 func briefing(t):
-	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks","One stamp, two prints","Orchid ink"]
+	var titles=["A bird made of mail","Wake the bells","A twist in the wind","The other wing","A spark in the fog","Lantern relay","A roll of whales","Brass tacks","One stamp, two prints","Orchid ink","A spool of twine","Back and forth","Leave your mark"]
 	var lines=[
 		["Slide to record a direction and distance.","Send the bird from its green perch. It copies","your slides, folding water into a paper bridge.","Skate over the bridge and deliver the mail."],
 		["Nell can't see the post through the fog.","Fly over each gold bell to ring it.","A bell stays rung even if its bridge is gone.","Collect all the letters and reach the mailbox."],
@@ -358,10 +372,22 @@ func briefing(t):
 		["Skate off a whale stamp to peel it up.","Press Space or A, then choose a direction","to unroll your stamps across open water.","Cross the strip to collect the stamps again."],
 		["A brass post keeps the stamp you put on it.","Cover every post and deliver the letters.","Skating onto a covered post stops you.","Save enough stamps to make it back."],
 		["Skate off a whale stamp to collect it.","Press Space or A, then pick a direction.","Aim for a diamond to print on BOTH diamonds.","Skate off both to get your stamp back."],
-		["The print shop has a second ink.","Diamonds print diamonds. Flowers print flowers.","Each pair borrows one stamp until you leave","both prints. Try printing two pairs at once."]
+		["The print shop has a second ink.","Diamonds print diamonds. Flowers print flowers.","Each pair borrows one stamp until you leave","both prints. Try printing two pairs at once."],
+		["Line up in the same row or column as the spool.","Press Space or A to swing a quarter turn.","The spool rolls to the spot you jumped from.","Collect the letters and reach the mailbox."],
+		["The spool now reverses after each swing.","Gold turns clockwise. Blue turns the other way.","Watch the dotted arc before you take off.","The spool still rolls back to your launch tile."],
+		["Those red seals need the weight of a spool.","Start a swing on each one to press it flat.","A green check means the seal is done.","Press every seal and deliver the letters."]
 	]
 	letterhead(titles[chapter],flight_name()+"   /   %02d   %s"%[chapter-chart_start()/8+1,Wings.REGIONS[chapter]])
-	if carbon():
+	if swing_mode():
+		for j in 25: rect(235+3*j,140,3,3,RASPBERRY if j%4<2 else PETROL)
+		bird(226,155,1.55,t)
+		spool(Vector2(319,139),false,1.46)
+		if chapter==12: wax_seal(Vector2(410,140),false,1.28)
+		elif chapter==11: spool(Vector2(410,140),true,1.35)
+		else: blit(sprites.mail,394,129,2)
+		for i in 9: rect(343+i*5,136-11*sin(i*.32),3,3,PETROL)
+		arrow(Vector2(388,133),0)
+	elif carbon():
 		postage(Vector2(214,137),.95,-.12)
 		arrow(Vector2(257,137),0)
 		for i in 2:
@@ -383,12 +409,12 @@ func briefing(t):
 		if chapter in [3,5]: glider(Vector2(407,126),1.85,t,true)
 		glider(Vector2(235+round(sin(t*1.5)*18),120+round(cos(t*2)*4)),2,t)
 	for j in 4: label(lines[chapter][j],320,181+j*18,DEEP,1,1,2)
-	option(0,"Start route" if drift_mode() else "Take flight",141,267,174,28)
-	option(1,"Stamp book" if drift_mode() else "Flight book",325,267,174,28)
+	option(0,"Start route" if swing_mode() or drift_mode() else "Take flight",141,267,174,28)
+	option(1,chart_book(),325,267,174,28)
 
 func instructions():
 	panel(83,22,474,313)
-	title_text(flight_name() if drift_mode() else "Flight school",320,45,SNOW,2,1)
+	title_text(flight_name() if swing_mode() or drift_mode() else "Flight school",320,45,SNOW,2,1)
 	var tips=[
 		["Record","The plan keeps your most recent slides."],
 		["Send","A or click Send. Start from solid ice." if pad else "Space or click Send. Start from solid ice."],
@@ -399,7 +425,18 @@ func instructions():
 		["Wind","Pinwheels turn the remaining path clockwise."],
 		["Twins","Purple swaps east and west. Both fly at once."],
 		["Gold","Each slide and each send counts as one move."]]
-	if carbon():
+	if swing_mode():
+		tips=[
+			["Line up","Share a row or column with the spool."],
+			["Gaps","Twine reaches across water and rocks."],
+			["Dots","Mint marks show possible launch tiles."],
+			["Swing","Space, A or tap Swing to turn 90 degrees."],
+			["Land","Stop on the ring. No pickups in midair."],
+			["Spool","It moves to your launch tile and blocks it."],
+			["Turns","Gold turns clockwise. Blue turns back."],
+			["Wax","Swing FROM each red seal to press it."],
+			["Gold","Each slide and each swing counts once."]]
+	elif carbon():
 		tips=[
 			["Peel","Leave a whale stamp to add it to your roll."],
 			["Unroll","Space or A then a direction, or tap an arrow."],
@@ -433,11 +470,11 @@ func instructions():
 
 func flights():
 	panel(80,34,480,292)
-	label(("Stamp book" if drift_mode() else "Flight book")+"   /   "+flight_name(),320,52,CYAN,1,1,2)
+	label(chart_book()+"   /   "+flight_name(),320,52,CYAN,1,1,2)
 	title_text(Wings.REGIONS[chapter],320,73,SNOW,2,1)
 	option(9,"<",108,67,33)
 	option(10,">",499,67,33)
-	var count=2 if chart_start() else 4
+	var count=chart_pages()
 	var offset=chart_start()
 	for i in count: rect(323-count*7+i*14,99,9,3,GOLD if chapter-offset/8==i else BLUE)
 	for j in 8:
@@ -469,7 +506,8 @@ func flights():
 func wing_receipt():
 	panel(155,54,330,265)
 	var perfect=inputs.length()<=ice.par
-	if carbon():
+	if swing_mode(): spool(Vector2(320,98),ice.turn(state)<0,1.7,-.14)
+	elif carbon():
 		ink_pad(Vector2(301,99),chapter==9,1,1.15,-.14)
 		ink_pad(Vector2(339,99),chapter==9,1,1.15,.14)
 	elif drift_mode(): postage(Vector2(320,99),1.45,-.12)
@@ -478,11 +516,12 @@ func wing_receipt():
 	label("Moves %d   /   Par %d   /   Best %d"%[inputs.length(),ice.par,book.wing_best[number]],320,166,PALE,1,1)
 	var launches=inputs.count("4")+inputs.count("5")+inputs.count("6")+inputs.count("7")
 	var line="%d slides   /   %d flight%s"%[inputs.length()-launches,launches,"s" if launches!=1 else ""]
-	if drift_mode(): line=line.replace("flight","strip")
+	if swing_mode(): line=line.replace("flight","swing")
+	elif drift_mode(): line=line.replace("flight","strip")
 	label("New color in Settings!" if new_coat else line,320,184,SUN,1,1)
-	option(0,"Read reply" if number%8==7 else ("Next route" if drift_mode() else "Next flight"),189,207,262,27)
+	option(0,"Read reply" if number%8==7 else ("Next route" if swing_mode() or drift_mode() else "Next flight"),189,207,262,27)
 	option(1,"Retry",189,246,123,26)
-	option(2,"Stamp book" if drift_mode() else "Flight book",324,246,127,26)
+	option(2,chart_book(),324,246,127,26)
 	option(3,"Watch replay",189,280,262,24)
 
 func wing_letter():
@@ -496,7 +535,10 @@ func wing_letter():
 		["Small migration","I drew a whale on each stamp so the mail","could swim. This morning I saw a whole","pod of them coming up the harbour wall","on the heels of a very small penguin.","Pip, the printmaker"],
 		["Places to stay","I found the whales you left on the posts.","I marked each one on my chart. Now when","the fog comes in, I can steer home by","following the little red whales.","Bo, aboard the Petrel"],
 		["The spare invitation","I printed one invitation to supper.","The second appeared in my sister's kitchen","across the bay. We both went to set the","table and met halfway with the same soup.","Pip, the printmaker"],
-		["Pressed flowers","My sister sent a flower through the press.","I left mine on the sill all winter.","This morning she picked hers up, and mine","came loose. Is that how spring starts?","Pip, with ink on both flippers"]
+		["Pressed flowers","My sister sent a flower through the press.","I left mine on the sill all winter.","This morning she picked hers up, and mine","came loose. Is that how spring starts?","Pip, with ink on both flippers"],
+		["A little further","I tied that spool to the pier to dry the","nets. When it came back, the nets were","dry, the pier was in the next bay and you","had delivered all the post. Keep it.","Nell, keeper of the traveling pier"],
+		["Taking turns","We tried to wind your twine by hand.","Every other turn it came undone. Now I","hold one end and my brother holds the","other. We have to dance to make it work.","Moss, from the ropewalk"],
+		["The seal of the sea","I held your letter to the light. Each","little seal has a print of the spool in it.","I can trace your whole way home with","the tip of one flipper. Nearly here.","Pip, waiting on the pier"]
 	][chapter]
 	letterhead(mail[0],"Reply from "+Wings.REGIONS[chapter])
 	for i in 4: label(mail[i+1],320,127+21*i,DEEP,1,1,2)

@@ -84,7 +84,7 @@ func test_wings():
 	check(g.page=="flights" and g.chapter==1,"Locked flight")
 	key(KEY_Q)
 	key(KEY_ENTER)
-	for n in 80:
+	for n in 104:
 		if n==32:
 			check(g.page=="menu" and g.book.wing_gold()==32,"Paper Wings finale")
 			key(KEY_DOWN)
@@ -179,6 +179,38 @@ func test_wings():
 			check(g.page=="flights" and g.chapter==9,"Orchid Sound lock")
 			key(KEY_E)
 			key(KEY_ENTER)
+		if n==80:
+			check(g.page=="menu" and g.book.wing_gold(64)==16,"Copy finale")
+			key(KEY_DOWN)
+			key(KEY_ENTER)
+			check(g.page=="brief" and g.swing_mode(),"Swing intro")
+			key(KEY_ENTER)
+			key(KEY_SPACE)
+			check(g.notice!="" and g.inputs.is_empty(),"Blocked swing")
+			key(KEY_RIGHT)
+			settle()
+			key(KEY_H)
+			check(g.hint==4 and g.ice.landing(g.state)==11,"Quarter turn hint")
+			var origin=g.state
+			pad(JOY_BUTTON_A)
+			g._process(.06)
+			check(g.sending() and g.swing_courier()!=g.center(origin.x),"Swing motion")
+			pad(JOY_BUTTON_X)
+			check(not g.trail and g.state==origin,"Undo airborne")
+			g.choose(5)
+			settle()
+			key(KEY_ESCAPE)
+			g.choose(4)
+			key(KEY_ENTER)
+			check(g.swing_mode() and g.inputs=="04" and g.ice.pivot(g.state)==origin.x,"Resume swing")
+			key(KEY_R)
+			key(KEY_ESCAPE)
+			g.choose(3)
+			key(KEY_Q)
+			key(KEY_ENTER)
+			check(g.page=="flights" and g.chapter==12,"Sealing Cove locked")
+			key(KEY_E)
+			key(KEY_ENTER)
 		if n%8==0:
 			check(g.page=="brief","Briefing "+str(n))
 			key(KEY_ENTER)
@@ -198,7 +230,7 @@ func test_wings():
 			key(KEY_R)
 		check(g.page=="play" and g.wing_mode and g.number==n,"Flight "+str(n))
 		play_route()
-		var end=[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.copy_route,g.book.copy_path,g.book.wing_best.duplicate()]
+		var end=[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.copy_route,g.book.copy_path,g.book.swing_route,g.book.swing_path,g.book.wing_best.duplicate()]
 		key(KEY_UP)
 		key(KEY_ENTER)
 		check(g.page=="replay" and g.state==g.ice.start,"Open replay")
@@ -208,7 +240,7 @@ func test_wings():
 			if g.page!="replay": break
 			if g.ice.won(g.state): saw_delivery=true
 		check(saw_delivery and g.page=="complete","Replay finished on "+str(n))
-		check(end==[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.copy_route,g.book.copy_path,g.book.wing_best],"Replay changed progress")
+		check(end==[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.copy_route,g.book.copy_path,g.book.swing_route,g.book.swing_path,g.book.wing_best],"Replay changed progress")
 		if n==0:
 			g.choose(3)
 			for frame in 13: g._process(.05)
@@ -218,8 +250,8 @@ func test_wings():
 		if (n+1)%8==0:
 			check(g.page=="airletter","Reply after flight "+str(n))
 			key(KEY_ENTER)
-	check(g.page=="menu" and g.book.wing_gold()==32 and g.book.wing_gold(32)==16 and g.book.wing_gold(48)==16 and g.book.wing_gold(64)==16,"Final delivery")
-	for region in 10:
+	check(g.page=="menu" and g.book.wing_gold()==32 and g.book.wing_gold(32)==16 and g.book.wing_gold(48)==16 and g.book.wing_gold(64)==16 and g.book.wing_gold(80)==24,"Final delivery")
+	for region in 13:
 		g.chapter=region
 		g.go("flights",8)
 		key(KEY_RIGHT)
@@ -241,6 +273,7 @@ func run():
 	key(KEY_DOWN) # Night Shift
 	key(KEY_DOWN) # Stamp Drift
 	key(KEY_DOWN) # Carbon Copy
+	key(KEY_DOWN) # Spool Swing
 	key(KEY_DOWN) # Coast Route
 	key(KEY_ENTER)
 	check(g.page=="play","Startup")
@@ -292,7 +325,7 @@ func run():
 	key(KEY_ESCAPE)
 	check(g.page=="menu","Back from settings")
 	test_wings()
-	print("Five campaigns and daily played in ",moves," moves. Failures: ",failures)
+	print("Six campaigns and daily played in ",moves," moves. Failures: ",failures)
 	g.sound.quiet()
 	await create_timer(.15).timeout
 	quit(1 if failures>0 else 0)

@@ -58,7 +58,7 @@ assert.equal(profile.best[0],3);
 assert.equal(profile.route,1);
 assert.equal(profile.wingRoute,0);
 assert.equal(profile.daily["2020-01-03"],9);
-assert.equal(charts.length,80);
+assert.equal(charts.length,104);
 assert.equal(routes.length,100);
 assert(assets.wings && DATA.music.startsWith("data:audio/ogg"));
 hit(135,160);
@@ -152,6 +152,22 @@ for (let n=0;n<charts.length;n++) {
     assert.equal(moves,"040"); assert.equal(inkCount(ice.pairs.C),1);
     press("r");
   }
+  if (n===80) {
+    assert.equal(gold(),81);
+    press("ArrowDown"); press("Enter"); assert.equal(page,"brief"); assert.equal(chapter,10);
+    press("Enter"); press(" "); assert.equal(moves,""); assert(message);
+    press("ArrowRight"); settle(); press("h"); draw(); assert.equal(hint,4);
+    assert.equal(landing(state),11);
+    const start=state;
+    hit(545,236); advance(140); draw(); assert(anim.swing); press("z");
+    assert.deepEqual(state,start);
+    press(" "); settle(); assert.equal(state[2],start[0]);
+    press("Escape"); choose(4); press("Enter");
+    assert.equal(moves,"04"); assert.equal(state[2],start[0]);
+    press("r"); press("Escape"); choose(5); draw(); press("Escape"); choose(3);
+    press("q"); draw(); press("Enter"); assert.equal(chapter,12); assert.equal(page,"flights");
+    press("e"); press("Enter");
+  }
   if (n%8===0) {
     assert.equal(page,"brief"); draw(); press("Enter");
   }
@@ -164,7 +180,10 @@ for (let n=0;n<charts.length;n++) {
   for (const d of path) {
     const trace=[], after=slide(s,+d,trace);
     assert.deepEqual(trace.at(-1),after);
-    if (!ice.drift && d==="4") {
+    if (ice.swing && d==="4") {
+      assert.equal(after[0],landing(s)); assert.equal(after[2],s[0]);
+      assert.equal(after[3],ice.slots===-2?-s[3]:s[3]);
+    } else if (!ice.drift && d==="4") {
       const trip=flight(s[3],s[1]);
       sends++;
       if (s[2]&~trip.mask) replaced++;
@@ -195,8 +214,8 @@ assert.equal(page,"menu");
 assert.equal(sends,77); assert.equal(replaced,26);
 assert.equal(profile.route,1); assert.equal(profile.best[0],3);
 assert.equal(profile.daily["2020-01-03"],9);
-assert.equal(gold(),81);
-console.log("48 flights, 32 stamp routes and 80 replays, 77 launches, 26 bridge replacements, separate saves passed");
+assert.equal(gold(),105);
+console.log("48 flights, 32 stamp routes, 24 swing routes and 104 replays, 77 launches, 26 bridge replacements, separate saves passed");
 
 choose(2); draw(); assert.equal(page,"map");
 press("ArrowLeft"); press("Enter");
@@ -207,7 +226,7 @@ for (let n=0;n<40;n++) {
   assert.equal(level,n); draw(); playRoute(); press("Enter");
   if (n%10===9) { assert.equal(page,"postcard"); draw(); press("Enter") }
 }
-assert.equal(page,"menu"); assert.equal(gold(),120); assert.equal(outfits(),5);
+assert.equal(page,"menu"); assert.equal(gold(),144); assert.equal(outfits(),5);
 choose(3); assert(daily); draw(); playRoute(); assert(profile.daily[day]); press("Enter");
 assert.equal(page,"menu");
 for (let n=40;n<100;n++) for (let m=0;m<4;m++) {
@@ -218,15 +237,15 @@ for (let n=40;n<100;n++) for (let m=0;m<4;m++) {
   assert(won(s));
 }
 const beforeLetters=JSON.stringify(profile);
-for (let region=0;region<14;region++) {
-  const wings=region<10, i=wings?region:region-10;
+for (let region=0;region<17;region++) {
+  const wings=region<13, i=wings?region:region-13;
   openBook(wings,i*(wings?8:10)); draw();
   press("ArrowUp"); press("ArrowRight"); press("Enter"); draw();
   assert.equal(page,wings?"reread":"letter");
   press("Escape"); assert.equal(chapter,i); assert.equal(cursor,13);
 }
 assert.equal(JSON.stringify(profile),beforeLetters);
-console.log("40 coast deliveries, 240 daily layouts and 14 archived letters passed");
+console.log("40 coast deliveries, 240 daily layouts and 17 archived letters passed");
 `);
 const privateWindow=boot(true);
 privateWindow(helpers+`
@@ -257,8 +276,8 @@ if (process.env.GODOT) {
       assert.equal(path,solve(s));
       for (let j=0;j<steps.length;j++) {
         const choices=(ice.drift?[0,1,2,3,4,5,6,7]:[0,1,2,3,4]).map(d=>unpack(slide(s,d)));
-        const trip=ice.drift?null:flight(s[3],s[1]);
-        const step=ice.drift?[unpack(s),[0,1,2,3].map(d=>reach(s,d)),choices]:
+        const trip=ice.drift||ice.swing?null:flight(s[3],s[1]);
+        const step=ice.swing?[unpack(s),takeoffs(s),projection(s),landing(s),choices]:ice.drift?[unpack(s),[0,1,2,3].map(d=>reach(s,d)),choices]:
           [unpack(s),trip.paths,trip.clipped,trip.bells,trip.lights,trip.flames,String(trip.mask),choices];
         assert.deepEqual(step,steps[j],ice.name+" move "+j);
         s=slide(s,+path[j]);
@@ -266,6 +285,6 @@ if (process.env.GODOT) {
       }
       assert(won(s));
     });
-    console.log("Godot matched all flight and stamp previews and "+comparisons+" possible next actions");
+    console.log("Godot matched all flight, stamp and swing previews and "+comparisons+" possible next actions");
   `);
 }

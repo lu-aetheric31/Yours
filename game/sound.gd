@@ -19,7 +19,7 @@ func _ready():
 		var player = AudioStreamPlayer.new()
 		add_child(player)
 		pool.append(player)
-	for key in ["tick","slide","pickup","land","break","warp","stamp","deny","undo","fold","chime","peel","print"]:
+	for key in ["tick","slide","pickup","land","break","warp","stamp","deny","undo","fold","chime","peel","print","swing"]:
 		clips[key] = effect(key)
 
 func mix_levels(music,fx):
@@ -39,7 +39,7 @@ func effect(key):
 	var stream=AudioStreamWAV.new()
 	stream.format=AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate=RATE
-	var seconds={"print":.23,"peel":.17,"fold":.44,"chime":.7,"tick":.065,"slide":.26,"pickup":.36,"land":.12,"break":.23,"warp":.38,"stamp":.39,"deny":.14,"undo":.23}[key]
+	var seconds={"swing":.59,"print":.23,"peel":.17,"fold":.44,"chime":.7,"tick":.065,"slide":.26,"pickup":.36,"land":.12,"break":.23,"warp":.38,"stamp":.39,"deny":.14,"undo":.23}[key]
 	var n=int(seconds*RATE)
 	var buf=PackedByteArray()
 	buf.resize(n*2)
@@ -53,6 +53,11 @@ func effect(key):
 		low=lerpf(low,noise,.27)
 		var a=0.0
 		match key:
+			"swing":
+				# A spinning wooden ratchet with a brief rush of air.
+				phase+=TAU*(8+35*sin(PI*f))/RATE
+				var ratchet=exp(-6.5*fmod(phase,TAU))
+				a=(low*.52+ratchet*(noise*.56+sin(1350*t)*.38))*sin(PI*f)
 			"print":
 				var pulse=fmod(t,.115)
 				a=(noise*.28+sin(TAU*pulse*(200-510*pulse))*.37)*exp(-pulse*42)

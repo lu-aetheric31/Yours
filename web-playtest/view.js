@@ -35,14 +35,14 @@ function drawBoard(){
  if(c==="O"){for(let k=0;k<4;k++){let r=14-k*3;slab(cx-r,cy-r,r*2,r*2,["#8659dd","#f4caff","#6947b7","#47338e"][k])}label("*",cx,cy-4,C.snow,1,1)}
  }
  if (ice.drift) stampLayer();
- else if (ice.wings) airLayer();
- let [x,y]=center(state[0]);
- if (anim && !anim.trip) {
+ else if (ice.wings && !ice.swing) airLayer();
+ let [x,y]=ice.swing?swingLayer():center(state[0]);
+ if (anim && !anim.trip && !anim.swing) {
    const next=anim.trace[anim.at], [a,b]=center(next[0]);
    let f=reduced?1:Math.min(1,anim.elapsed/anim.duration);
    if (ice.cells[state[0]]==="O" && ice.cells[next[0]]==="O") f=f<.5?0:1;
    x+=(a-x)*f; y+=(b-y)*f;
- } else if (!reduced) y+=Math.round(Math.sin(t*3)*.75);
+ } else if (!reduced && !anim?.swing) y+=Math.round(Math.sin(t*3)*.75);
  slab(x-12,y+9,24,5,"#539fc5");
  pic("bird"+profile.coat,x-11,y-22);
  if (!anim && !aiming && hint>=0 && hint<4) arrow(x+dirs[hint]*24,y+dys[hint]*24,hint);
@@ -63,18 +63,20 @@ function drawHUD() {
   label(ice.wings?"Moves":"Slides",409,20,C.snow);
   label(moves.length,453,16,C.snow,moves.length<1000?2:1);
   pic("stamp",502,17); label("Par",520,20,C.sun); label(ice.par,555,16,C.gold,2,1);
-  if (ice.drift) rollCard();
+  if (ice.swing) swingCard();
+  else if (ice.drift) rollCard();
   else if (ice.wings) ticket();
   if (replay) {
     slab(116,314,408,34,C.night,4);
-    if (carbon()) inkPad(138,331,chapter===9,1,.55);
+    if (ice.swing) spool(138,331,state[3]<0,.65);
+    else if (carbon()) inkPad(138,331,chapter===9,1,.55);
     else if (ice.drift) postage(138,331,.63); else glider(138,333);
     label("Your delivery   /   Replay",161,328); button(0,"End replay",386,320,129);
     return;
   }
   button(3,"II",585,8,44,30);
   const notice=message && performance.now()<until;
-  const help=notice?message:ice.drift?rollTip():ice.wings?wingTip():state[1]===ice.all?
+  const help=notice?message:ice.swing?swingTip():ice.drift?rollTip():ice.wings?wingTip():state[1]===ice.all?
     "All letters aboard! Reach the mailbox.":"Collect every letter. Reach the red mailbox.";
   slab(320-tw(help)/2-9,302,tw(help)+18,17,C.night);
   label(help,320,307,notice||state[1]===ice.all?C.sun:C.snow,1,1);
@@ -83,8 +85,8 @@ function drawHUD() {
   [aiming?"Cancel":"Undo","Restart","Hint",aiming?"Cancel":"Pause"].forEach((v,i)=>button(i+4,keys[i]+"  "+v,101+i*111,326,105,22));
 }
 
-const menuNames=["Paper wings","Coast route","Coast book","Daily post","Settings","Field guide","Night shift","Stamp drift","Carbon copy"];
-const menuOrder=[0,6,7,8,1,3,2,4,5];
+const menuNames=["Paper wings","Coast route","Coast book","Daily post","Settings","Field guide","Night shift","Stamp drift","Carbon copy","Spool swing"];
+const menuOrder=[0,6,7,8,9,1,3,2,4,5];
 function menu() {
   sprite(102,62,204,124,160,86);
   star(54,49,4,C.snow); star(260,131,4,C.sun); star(271,117,2,C.snow);
@@ -96,13 +98,14 @@ function menu() {
   }
   glider(386,88+Math.sin(t*2)*5,0,3);
   star(421,56+Math.cos(t*2)*3,3,C.sun);
-  const records={0:profile.wingBest,1:profile.best,6:profile.nightBest,7:profile.driftBest,8:profile.copyBest};
-  menuOrder.slice(0,6).forEach((i,row)=>{
-    const active=i===cursor, x=55+(active?4:0), y=148+row*24;
-    hits.push({id:i,x:51,y:y-1,w:223,h:24});
-    slab(x,y,210,22,active?C.gold:"#101936da");
+  const records={0:profile.wingBest,1:profile.best,6:profile.nightBest,7:profile.driftBest,8:profile.copyBest,9:profile.swingBest};
+  menuOrder.slice(0,7).forEach((i,row)=>{
+    const active=i===cursor, x=55+(active?4:0), y=146+row*21;
+    hits.push({id:i,x:51,y:y-1,w:223,h:21});
+    slab(x,y,210,20,active?C.gold:"#101936da");
     if (active) rect(x+3,y,204,2,C.sun);
     if (!i) glider(x+17,y+11,0,.85);
+    else if (i===9) spool(x+17,y+10,false,.53);
     else if (i===8) inkPad(x+17,y+10,false,1,.46,.08);
     else if (i===7) postage(x+17,y+10,.47,-.1);
     else if (i===6) lantern(x+17,y+11,true,.7);
@@ -119,9 +122,16 @@ function menu() {
   button(5,menuNames[5],55,323,210,21);
   const desc=["Fold your slides into a bird","40 classic deliveries","Replay a coast route",
     "One puzzle a day","Sound, motion and colors","Learn the ice","Carry sparks across the sea",
-    "Peel up your own path","One stamp makes two prints"];
+    "Peel up your own path","One stamp makes two prints","Swing on a moving spool"];
   slab(290,324,325,24,"#101936ee");
   label(desc[cursor],302,333,C.snow);
+  if (cursor===9) {
+    for (let i=0;i<12;i++) {
+      const a=i*Math.PI/23,x=347-49*Math.sin(a),y=235-49*Math.cos(a);
+      rect(x-2,y-2,5,5,C.night); rect(x-1,y-1,3,3,C.gold);
+    }
+    arrow(298,235,1); spool(347,235,false,2.12,.16*Math.sin(t*2));
+  }
   if (cursor===8) {
     inkPad(336,218+Math.sin(t*2)*4,false,1,1.38,-.2);
     inkPad(361,246+Math.cos(t*2)*4,true,1,1.3,.18);
@@ -129,7 +139,7 @@ function menu() {
   if (cursor===7) postage(346,224+Math.sin(t*2)*4,1.82,-.17);
   if (cursor===6) lantern(354,248,true,2.2);
   if (records[cursor]) {
-    const campaign=cursor===1?routes:charts.slice(({0:0,6:NIGHT_START,7:DRIFT_START,8:COPY_START})[cursor]);
+    const campaign=cursor===1?routes:charts.slice(({0:0,6:NIGHT_START,7:DRIFT_START,8:COPY_START,9:SWING_START})[cursor]);
     pic("stamp",557,330); label(two(stamps(records[cursor],campaign)),583,333,C.gold);
   }
 }
@@ -140,7 +150,7 @@ function bookView() {
   const book=flying?charts.slice(offset(chapter*8)):routes;
   const local=chapter-offset(chapter*8)/8, pages=records.length/per;
   panel(80,34,480,292);
-  label(flying?(isDrift()?"Stamp book":"Flight book")+"   /   "+flightTitle():"Route book   /   Coast route",320,52,C.cyan,1,1);
+  label(flying?chartBook()+"   /   "+flightTitle():"Route book   /   Coast route",320,52,C.cyan,1,1);
   label((flying?DATA.regions:coasts)[chapter],320,73,C.snow,2,1);
   button(11,"<",108,67,33); button(12,">",499,67,33);
   for (let i=0;i<pages;i++) rect(323-pages*7+i*14,99,9,3,i===local?C.gold:C.blue);
@@ -158,7 +168,7 @@ function bookView() {
   if (cursor<per) {
     const n=local*per+cursor;
     let line=book[n][0]+"  /  Par "+book[n][2]+(records[n]?"  /  Best "+records[n]:"");
-    if (n>unlocked(records)) line="Complete "+(flying && !isDrift()?"flight ":"route ")+two(n)+" to open this letter.";
+    if (n>unlocked(records)) line="Complete "+(flying && !isDrift() && !swingMode()?"flight ":"route ")+two(n)+" to open this letter.";
     label(line,320,231,C.sun,1,1);
   }
   button(10,"Main menu",108,259,124);
@@ -171,7 +181,8 @@ function receipt() {
   const best=daily?profile.daily[day]:(ice.wings?chartProfile(level).scores:profile.best)[localLevel()];
   const last=!daily && (level+1)%(ice.wings?8:10)===0;
   panel(155,54,330,ice.wings?265:237);
-  if (carbon()) {
+  if (ice.swing) spool(320,98,state[3]<0,1.7,-.14);
+  else if (carbon()) {
     inkPad(301,99,chapter===9,1,1.15,-.14);
     inkPad(339,99,chapter===9,1,1.15,.14);
   } else if (ice.drift) postage(320,100,1.36,-.14);
@@ -181,18 +192,27 @@ function receipt() {
   label((ice.wings?"Moves ":"Slides ")+moves.length+"   /   Par "+ice.par+"   /   Best "+best,320,166,C.snow,1,1);
   const n=moves.replace(/[0-3]/g,"").length;
   if (newOutfit) label("New color in Settings!",320,184,C.sun,1,1);
-  else if (ice.wings) label((moves.length-n)+" slides   /   "+n+(ice.drift?" strip":" flight")+(n===1?"":"s"),320,184,C.sun,1,1);
-  button(0,last?"Read reply":daily?"Main menu":ice.wings && !ice.drift?"Next flight":"Next route",189,207,262,27);
+  else if (ice.wings) label((moves.length-n)+" slides   /   "+n+(ice.swing?" swing":ice.drift?" strip":" flight")+(n===1?"":"s"),320,184,C.sun,1,1);
+  button(0,last?"Read reply":daily?"Main menu":ice.wings && !ice.swing && !ice.drift?"Next flight":"Next route",189,207,262,27);
   button(1,"Retry",189,246,daily?262:123);
-  if (!daily) button(2,ice.drift?"Stamp book":ice.wings?"Flight book":"Route book",324,246,127);
+  if (!daily) button(2,ice.wings?chartBook():"Route book",324,246,127);
   if (ice.wings) button(3,"Watch replay",189,280,262,24);
 }
 
 function guide() {
   const flying=page==="how";
   panel(83,22,474,313);
-  label(flying && isDrift()?flightTitle():flying?"Flight school":"Field guide",320,45,C.snow,2,1);
-  const tips=flying && isDrift()?[
+  label(flying && (swingMode() || isDrift())?flightTitle():flying?"Flight school":"Field guide",320,45,C.snow,2,1);
+  const tips=flying && swingMode()?[
+    ["Line up","Share a row or column with the spool."],
+    ["Gaps","Twine reaches across water and rocks."],
+    ["Dots","Mint marks show possible launch tiles."],
+    ["Swing","Space, A or tap Swing to turn 90 degrees."],
+    ["Land","Stop on the ring. No pickups in midair."],
+    ["Spool","It moves to your launch tile and blocks it."],
+    ["Turns","Gold turns clockwise. Blue turns back."],
+    ["Wax","Swing FROM each red seal to press it."],
+    ["Gold","Each slide and each swing counts once."]]:flying && isDrift()?[
     ["Peel","Skate off a whale stamp to add it to your roll."],
     ["Unroll",pad?"A, then choose a direction.":"Space, then choose a direction."],
     ["Ticket","Tap a lit arrow to lay a strip in one step."],
@@ -240,7 +260,7 @@ function guide() {
 function draw() {
   ctx.imageSmoothingEnabled=false; rect(0,0,W,H,C.night);
   const title=page==="menu" || page==="guide" || (page==="settings" && from==="menu");
-  pic(!title && carbon()?"copy"+(chapter-8):!title && isDrift()?"drift"+(chapter-6):!title && isNight()?"night"+(chapter-4):"coast"+(title?4:chapter),0,0);
+  pic(!title && swingMode()?"swing"+(chapter-10):!title && carbon()?"copy"+(chapter-8):!title && isDrift()?"drift"+(chapter-6):!title && isNight()?"night"+(chapter-4):"coast"+(title?4:chapter),0,0);
   for (let i=0;i<65;i++) {
     const x=(i*269+t*(8+i%8))%640, y=(i*61+t*(9+i%5*2))%360;
     rect(x,y,1+(i%7===0?1:0),1,"#ffffff88");
@@ -257,8 +277,8 @@ function draw() {
     case "pause": {
       panel(191,48,258,264);
       label(ice.wings?flightTitle():"Paused",320,73,C.snow,2,1);
-      const rows=["Resume","Restart","Settings",ice.drift?"Stamp book":ice.wings?"Flight book":"Route book","Main menu"];
-      if (ice.wings) rows.push(ice.drift?"Stamp guide":"How to fly");
+      const rows=["Resume","Restart","Settings",ice.wings?chartBook():"Route book","Main menu"];
+      if (ice.wings) rows.push(ice.swing?"Swing guide":ice.drift?"Stamp guide":"How to fly");
       rows.forEach((v,i)=>button(i,v,219,106+i*32,202));
       break;
     }

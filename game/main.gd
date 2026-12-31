@@ -32,7 +32,7 @@ func _ready():
 # Also works in an exported build, where external test scripts are unavailable.
 func check_delivery():
 	await get_tree().create_timer(.35).timeout
-	for mode in [6,7,8,9]:
+	for mode in [6,7,8,9,10]:
 		choose(mode)
 		choose(0)
 		for dir in [0,4,0]:
@@ -46,7 +46,7 @@ func check_delivery():
 		await get_tree().create_timer(.3).timeout
 		choose(2)
 		escape()
-	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift and Carbon Copy")
+	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift, Carbon Copy and Spool Swing")
 	choose(5)
 
 func configure():
@@ -69,7 +69,7 @@ func go(screen,selection=0):
 
 func flight_page(step):
 	var first=chart_start()/8
-	chapter=first+posmod(chapter-first+step,2 if first else 4)
+	chapter=first+posmod(chapter-first+step,chart_pages())
 
 func open_wings(idx:int, resume=false):
 	var start=Wings.chapter_start(idx)
@@ -86,7 +86,9 @@ func level(idx:int, resume=false, wings=false):
 	daily=idx<0
 	if wings:
 		chapter=idx/8
-		ice=Stamps.new(idx) if drift_mode() else Wings.new(idx)
+		if swing_mode(): ice=Swing.new(idx)
+		elif drift_mode(): ice=Stamps.new(idx)
+		else: ice=Wings.new(idx)
 	elif daily:
 		day=Time.get_date_string_from_system()
 		var serial=int(Time.get_unix_time_from_datetime_string(day+"T00:00:00")/86400)
@@ -197,7 +199,10 @@ func push(d):
 		past.append(state)
 		remember()
 	step_time=0
-	if drift_mode() and d>=4:
+	if swing_mode() and d==4:
+		sound.play("swing",1.12-.06*ice.radius(state))
+		burst(center(state.x),SUN,7)
+	elif drift_mode() and d>=4:
 		sound.play("fold")
 	elif d==4:
 		sound.play("fold")
@@ -233,7 +238,8 @@ func suggest():
 	else:
 		hint=int(answer[0])
 		var tip=["Slide right","Slide down","Slide left","Slide up","Send the bird"][mini(hint,4)]
-		if drift_mode():
+		if swing_mode() and hint==4: tip="Swing around the spool"
+		elif drift_mode():
 			if hint>=4:
 				tip=("Unroll " if aiming else ("A then " if pad else "Space then "))+["right","down","left","up"][hint-4]
 			else: aiming=false
@@ -318,7 +324,13 @@ func _process(delta):
 func arrive():
 	var old=state
 	state=trail.pop_front()
-	if drift_mode() and heading>=4:
+	if swing_mode() and heading==4:
+		var wax=ice.seals.get(old.x,0) & ~old.y
+		burst(center(old.x),GOLD if wax else CYAN,12)
+		burst(center(state.x),SNOW,9)
+		sound.play("stamp" if wax else "land")
+		if ice.letters.get(state.x,0) & ~old.y: sound.play("pickup")
+	elif drift_mode() and heading>=4:
 		var cell=ice.print_origin(old,state,heading-4)
 		if ice.partners.has(cell):
 			burst(center(ice.partners[cell]),CYAN,16)
@@ -364,7 +376,8 @@ func arrive():
 			note("No path left. Undo a move or restart.")
 			note_time=INF
 		elif wing_mode and state.x==ice.post:
-			if drift_mode(): note("Cover every brass post and collect the mail." if ice.pins else "Pick up the letters first.")
+			if swing_mode(): note("Launch from every wax seal and pick up the mail." if ice.seals else "Pick up the letters first.")
+			elif drift_mode(): note("Cover every brass post and collect the mail." if ice.pins else "Pick up the letters first.")
 			elif night_shift(): note("Light every lantern and collect the mail.")
 			else: note("Ring every bell and collect the mail." if ice.bells else "Collect the mail before delivering.")
 		elif state.x==ice.post: note("Pick up every letter before delivering.")
@@ -397,6 +410,7 @@ func choose(id):
 				7: open_wings(book.night_route,true)
 				8: open_wings(book.drift_route,true)
 				9: open_wings(book.copy_route,true)
+				10: open_wings(book.swing_route,true)
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
@@ -511,11 +525,11 @@ func direction(d):
 		var diff=1 if d<=1 else -1
 		if page=="settings" and d%2==0: adjust(cursor,diff)
 		elif page=="menu":
-			var order=[6,7,8,9,0,2,1,3,4,5]
+			var order=MENU_ORDER
 			var j=order.find(cursor)
-			if j>=6 and d%2==0: cursor=order[j^1]
-			elif j>=6 and d%2: cursor=order[clampi(j+diff*2,5,10)%10]
-			else: cursor=order[posmod(j+diff,10)]
+			if j>=7 and d%2==0: cursor=order[7+((j-7)^1)]
+			elif j>=7 and d%2: cursor=order[clampi(j+diff*2,6,11)%11]
+			else: cursor=order[posmod(j+diff,11)]
 		elif page=="flights":
 			if d%2:
 				if cursor>=8: cursor=0 if d==1 else 4

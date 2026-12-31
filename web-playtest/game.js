@@ -33,11 +33,12 @@ function loadProfile() {
     wingBest:Array(32).fill(0),wingRoute:0,wingMoves:"",
     nightBest:Array(16).fill(0),nightRoute:0,nightMoves:"",
     driftBest:Array(16).fill(0),driftRoute:0,driftMoves:"",
-    copyBest:Array(16).fill(0),copyRoute:0,copyMoves:""};
+    copyBest:Array(16).fill(0),copyRoute:0,copyMoves:"",
+    swingBest:Array(24).fill(0),swingRoute:0,swingMoves:""};
   try {
     const saved=JSON.parse(localStorage.getItem(profileKey));
     if (saved && typeof saved==="object") {
-      for (const [scores,route,path] of [["best","route","moves"],["wingBest","wingRoute","wingMoves"],["nightBest","nightRoute","nightMoves"],["driftBest","driftRoute","driftMoves"],["copyBest","copyRoute","copyMoves"]]) {
+      for (const [scores,route,path] of [["best","route","moves"],["wingBest","wingRoute","wingMoves"],["nightBest","nightRoute","nightMoves"],["driftBest","driftRoute","driftMoves"],["copyBest","copyRoute","copyMoves"],["swingBest","swingRoute","swingMoves"]]) {
         const old=saved[scores];
         if (!Array.isArray(old) || old.length!==data[scores].length) continue;
         data[scores]=old.map(x=>Number.isSafeInteger(x)&&x>0?x:0);
@@ -61,7 +62,7 @@ function unlocked(scores) {
   return next===-1 ? scores.length-1 : next;
 }
 function stamps(scores,book) { return scores.filter((n,i)=>n && n<=book[i][2]).length }
-function gold() { return stamps(profile.best,routes)+stamps(profile.wingBest,charts)+stamps(profile.nightBest,charts.slice(NIGHT_START))+stamps(profile.driftBest,charts.slice(DRIFT_START))+stamps(profile.copyBest,charts.slice(COPY_START)) }
+function gold() { return stamps(profile.best,routes)+stamps(profile.wingBest,charts)+stamps(profile.nightBest,charts.slice(NIGHT_START))+stamps(profile.driftBest,charts.slice(DRIFT_START))+stamps(profile.copyBest,charts.slice(COPY_START))+stamps(profile.swingBest,charts.slice(SWING_START)) }
 function outfits() { return 1+[3,10,20,40].filter(n=>gold()>=n).length }
 
 const AIM_ROLL=8;
@@ -74,14 +75,16 @@ function go(screen,selection=0) {
   canvas.style.cursor="default";
 }
 function note(text) { message=text; until=performance.now()+4500 }
-function carbon() { return chapter>=8 }
-function isDrift() { return chapter>=6 }
+function swingMode() { return chapter>=10 }
+function carbon() { return chapter===8 || chapter===9 }
+function chartBook() { return swingMode()?"Swing book":isDrift()?"Stamp book":"Flight book" }
+function isDrift() { return chapter>=6 && chapter<10 }
 function isNight() { return chapter===4 || chapter===5 }
-function offset(idx) { return idx>=COPY_START?COPY_START:idx>=DRIFT_START?DRIFT_START:idx>=NIGHT_START?NIGHT_START:0 }
+function offset(idx) { return idx>=SWING_START?SWING_START:idx>=COPY_START?COPY_START:idx>=DRIFT_START?DRIFT_START:idx>=NIGHT_START?NIGHT_START:0 }
 function localLevel() { return level-offset(chapter*8) }
-function flightTitle() { return carbon()?"Carbon copy":isDrift()?"Stamp drift":isNight()?"Night shift":"Paper wings" }
+function flightTitle() { return swingMode()?"Spool swing":carbon()?"Carbon copy":isDrift()?"Stamp drift":isNight()?"Night shift":"Paper wings" }
 function chartProfile(idx) {
-  const prefix=idx>=COPY_START?"copy":idx>=DRIFT_START?"drift":idx>=NIGHT_START?"night":"wing";
+  const prefix=idx>=SWING_START?"swing":idx>=COPY_START?"copy":idx>=DRIFT_START?"drift":idx>=NIGHT_START?"night":"wing";
   return {scores:profile[prefix+"Best"],path:profile[prefix+"Moves"],route:profile[prefix+"Route"]};
 }
 function openWings(idx,resume=false) {
@@ -120,7 +123,8 @@ function start(idx,resume=false,wings=false) {
 function restart() { start(daily?-1:level,false,ice.wings) }
 function remember() {
   if (daily || replay) return;
-  if (carbon()) { profile.copyRoute=localLevel(); profile.copyMoves=moves }
+  if (ice.swing) { profile.swingRoute=localLevel(); profile.swingMoves=moves }
+  else if (carbon()) { profile.copyRoute=localLevel(); profile.copyMoves=moves }
   else if (ice.drift) { profile.driftRoute=localLevel(); profile.driftMoves=moves }
   else if (isNight()) { profile.nightRoute=localLevel(); profile.nightMoves=moves }
   else if (ice.wings) { profile.wingRoute=level; profile.wingMoves=moves }
@@ -142,14 +146,15 @@ function push(d) {
   const trace=[], next=slide(state,d,trace);
   if (next===state) {
     if (ice.drift && d>=4) note("Choose a highlighted direction or cancel.");
-    else if (d===SEND && ice.wings) note(reason(state));
+    else if (d===SEND && ice.wings) note(ice.swing?swingReason(state):reason(state));
     beep(130); return;
   }
   if (!replay) past.push(state);
   aiming=false; moves+=d; hint=-1; message=""; remember();
-  const trip=!ice.drift && d===SEND ? flight(state[3],state[1]) : null;
-  anim={trace,trip,printing:ice.drift && d>=4,d,at:0,elapsed:0,duration:trip?180+115*trip.length:d>=4?140:82};
-  beep(trip ? 740 : 300+d*45, trip ? .18 : .12);
+  const swing=ice.swing && d===SEND;
+  const trip=!ice.drift && !swing && d===SEND ? flight(state[3],state[1]) : null;
+  anim={trace,trip,swing,printing:ice.drift && d>=4,d,at:0,elapsed:0,duration:swing?480+85*radius(state):trip?180+115*trip.length:d>=4?140:82};
+  beep(swing?260:trip ? 740 : 300+d*45, swing ? .23 : trip ? .18 : .12);
 }
 function finish() {
   const n=moves.length, before=outfits();
@@ -158,7 +163,8 @@ function finish() {
     const scores=ice.wings?chartProfile(level).scores:profile.best;
     scores[localLevel()]=Math.min(scores[localLevel()]||Infinity,n);
     const next=scores.includes(0)?unlocked(scores):Math.min(scores.length-1,localLevel()+1);
-    if (carbon()) { profile.copyRoute=next; profile.copyMoves="" }
+    if (ice.swing) { profile.swingRoute=next; profile.swingMoves="" }
+    else if (carbon()) { profile.copyRoute=next; profile.copyMoves="" }
     else if (ice.drift) { profile.driftRoute=next; profile.driftMoves="" }
     else if (isNight()) { profile.nightRoute=next; profile.nightMoves="" }
     else if (ice.wings) { profile.wingRoute=next; profile.wingMoves="" }
@@ -175,6 +181,7 @@ function arrive() {
     if (anim.printing && (change&(change-1n))) beep(860,.17);
     beep(anim.printing?630:before[3]===state[3]?290:480,.09);
   }
+  if (anim.swing) beep((ice.seals[before[0]] & ~before[1])?810:390,.17);
   if (state[1]!==before[1]) beep(anim.trip ? 890 : 1110, anim.trip ? .48 : .16);
   if (anim.at<anim.trace.length) return;
   anim=null;
@@ -185,7 +192,7 @@ function arrive() {
   }
   if (won(state)) { finish(); return }
   if (solve(state)===null) note("No path left. Undo a move or restart.");
-  else if (state[0]===ice.post) note(ice.drift&&ice.pins?"Cover every brass post and collect the mail.":isNight()?"Light every lantern and collect the mail.":Object.keys(ice.bells).length?
+  else if (state[0]===ice.post) note(ice.swing && Object.keys(ice.seals).length?"Launch from every wax seal and pick up the mail.":ice.drift&&ice.pins?"Cover every brass post and collect the mail.":isNight()?"Light every lantern and collect the mail.":Object.keys(ice.bells).length?
     "Ring all the bells and collect every letter.":"Collect every letter before delivering.");
   if (pending>=0) { const d=pending; pending=-1; if (d===AIM_ROLL) toggleRoll(); else push(d) }
 }
@@ -201,7 +208,8 @@ function suggest() {
   if (path) {
     hint=+path[0];
     let tip=["Slide right","Slide down","Slide left","Slide up","Send the bird"][hint];
-    if (ice.drift) {
+    if (ice.swing && hint===4) tip="Swing around the spool";
+    else if (ice.drift) {
       if (hint>=4) tip=(aiming?"Unroll ":pad?"A then ":"Space then ")+["right","down","left","up"][hint-4];
       else aiming=false;
     }

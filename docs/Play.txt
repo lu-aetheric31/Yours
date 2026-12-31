@@ -1,4 +1,20 @@
-FLOE POST   /   1.4.0
+FLOE POST   /   1.5.0
+
+SPOOL SWING
+Choose Spool Swing, then Start Route. On Loose End, skate right, press
+Space or controller A, then skate right again. You can also click Swing.
+
+Line up in the same row or column as the spool. Mint dots mark places
+you can swing from. The dotted arc ends at a ring around your landing.
+Swing a quarter turn over water and rocks. Collect any letter where
+you land. The spool rolls to the spot you jumped from and blocks it.
+Use that new obstacle to stop your next slide.
+
+In Twine Strait, the gold spool always swings clockwise. In Turnabout
+Bay, it changes direction after every swing. Blue swings the other way.
+In Sealing Cove, swing FROM each wax seal to press it with the spool.
+Each slide or swing costs one move. Collect all the letters, press any
+seals and reach the red mailbox. Pause to open the Swing Book.
 
 CARBON COPY
 Choose Carbon Copy and Start Route. Skate right to pick up the whale
@@ -69,7 +85,7 @@ as you leave it. Daily Post draws an extra puzzle from the coast charts.
 CONTROLS
 Keyboard     Controller        Action
 Arrows/WASD  D-pad/left stick  Skate or navigate
-Enter/Space  A                 Select, send a bird or aim a strip
+Enter/Space  A                 Select, swing, send a bird or aim a strip
 Z            X                 Cancel aiming or undo one move
 R            Back              Restart this route
 H            Y                 Show the next move on a shortest path

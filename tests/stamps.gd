@@ -17,7 +17,7 @@ func _initialize():
 	var half=0
 	var double=0
 	var worst=0
-	for i in range(Wings.DRIFT_START,Stamps.CHARTS.size()):
+	for i in range(Wings.DRIFT_START,Wings.SWING_START):
 		var g=Stamps.new(i)
 		var s=g.start
 		var begin=Time.get_ticks_usec()
