@@ -1,4 +1,16 @@
-FLOE POST   /   1.7.0
+FLOE POST   /   1.8.0
+
+WORLD MAP
+Click World Map or use M or controller Y on the title screen, while
+paused or after a campaign delivery. Use arrows or the D-pad to pick
+an island. Enter or A travels there. Q or LB opens its route book.
+Click once to inspect an island and again to travel. Esc or B returns.
+
+Your first delivery brings supplies. At halfway, a landmark appears.
+Finish every route on the island to restore it. Use Z or controller X
+to compare earlier stages. Replaying a route won't count twice. Your
+existing deliveries already count, even if you played before 1.8.
+Restore all 20 islands to see the festival.
 
 MEET YOUR COURIER
 Click the penguin on the title screen to say hello. Take a break

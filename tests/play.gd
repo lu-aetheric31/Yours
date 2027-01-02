@@ -267,6 +267,14 @@ func test_wings():
 			key(KEY_R)
 		check(g.page=="play" and g.wing_mode and g.number==n,"Flight "+str(n))
 		play_route()
+		key(KEY_M)
+		var island=n/8
+		var island_record=g.World.info(g.book,island)
+		check(g.page=="world" and g.island==island and island_record.count==n%8+1,"Receipt to world "+str(n))
+		key(KEY_Z)
+		check(g.history_step==1,"Compare "+str(n))
+		key(KEY_ESCAPE)
+		check(g.page=="complete" and g.number==n,"Return to receipt")
 		var end=[g.inputs,g.state,g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path,g.book.drift_route,g.book.drift_path,g.book.copy_route,g.book.copy_path,g.book.swing_route,g.book.swing_path,g.book.pocket_route,g.book.pocket_path,g.book.wing_best.duplicate()]
 		key(KEY_UP)
 		key(KEY_ENTER)
@@ -299,6 +307,43 @@ func test_wings():
 	key(KEY_ESCAPE)
 	check(coast==[g.book.best,g.book.route,g.book.path,g.book.daily],"Coast records changed")
 
+func test_world():
+	key(KEY_M)
+	check(g.page=="world" and g.island==0,"World shortcut")
+	pad(JOY_BUTTON_DPAD_RIGHT)
+	pad(JOY_BUTTON_A)
+	check(g.page=="world" and g.island==1,"No locked travel")
+	pad(JOY_BUTTON_DPAD_LEFT)
+	key(KEY_ENTER)
+	check(g.page=="brief" and g.number==0,"World to briefing")
+	key(KEY_ENTER)
+	key(KEY_RIGHT)
+	settle()
+	key(KEY_ESCAPE)
+	var saved=g.state
+	pad(JOY_BUTTON_Y)
+	check(g.page=="world" and g.island==0,"Pause to world")
+	pad(JOY_BUTTON_B)
+	check(g.page=="pause" and saved==g.state,"Return from map")
+	key(KEY_ESCAPE)
+	key(KEY_R)
+	key(KEY_ESCAPE)
+	g.choose(4)
+	for i in 20:
+		var r=g.World.info(g.book,i)
+		check(r.locked==(i not in g.World.STARTS),"Availability "+str(i))
+		var scores=g.book.wing_best if i<16 else g.book.best
+		for j in r.total:
+			scores[r.first+j]=3
+			var updated=g.World.info(g.book,i)
+			var expected=3 if j+1==r.total else (2 if j+1>=r.total/2 else 1)
+			check(updated.stage==expected and updated.count==j+1,"Milestone "+str(i))
+		for d in 4:
+			var neighbor=g.World.neighbor(i,d)
+			check(g.World.neighbor(neighbor,(d+2)%4)==i,"Direction "+str(i))
+		scores.fill(0)
+	g.go("menu",6)
+
 func run():
 	g=load("res://game/main.tscn").instantiate()
 	root.add_child(g)
@@ -317,6 +362,7 @@ func run():
 	g.book.prefs[0]=0
 	g.book.prefs[1]=0
 	g.configure()
+	test_world()
 	key(KEY_DOWN) # Night Shift
 	key(KEY_DOWN) # Stamp Drift
 	key(KEY_DOWN) # Carbon Copy

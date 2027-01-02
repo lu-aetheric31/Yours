@@ -31,6 +31,10 @@ def gd_array(file, name, count):
 data = {
     "routes": gd_array("routes.gd", "BOOK", 100),
     "charts": gd_array("airmail.gd", "CHARTS", 128),
+    "notes": gd_array("world.gd", "NOTES", 20),
+    "points": gd_array("world.gd", "POINTS", 20),
+    "campaigns": gd_array("world.gd", "CAMPAIGNS", 7),
+    "starts": gd_array("world.gd", "STARTS", 7),
     "regions": gd_array("wings.gd", "REGIONS", 16),
     "titles": gd_array("air_view.gd", "titles", 16),
     "briefings": gd_array("air_view.gd", "lines", 16),
@@ -41,11 +45,11 @@ data = {
     "music": uri(root / "art/winter.ogg", "audio/ogg"),
 }
 script = "\n".join((web / name).read_text(encoding="utf8") for name in
-                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "courier.js", "view.js", "input.js"])
+                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "courier.js", "world.js", "view.js", "input.js"])
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Playtest 1.7</title>
+<title>Floe Post — Playtest 1.8</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -61,11 +65,18 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    BROWSER PLAYTEST 1.7
+guide = """FLOE POST    /    BROWSER PLAYTEST 1.8
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
+
+Click World Map on the title screen, or press M from the menu, pause
+screen or a delivery receipt. Pick any island to see what your mail
+has changed. Arrows explore, Enter travels, Q opens the route book,
+Z looks back at earlier stages and Esc returns. You can tap the
+islands and buttons directly. On a controller use Y, D-pad, A, LB,
+X and B. Each island changes after one, half and all its deliveries.
 
 Try tapping the penguin on the title screen. During a route, watch
 where each letter goes when you collect it. You can switch on reduced

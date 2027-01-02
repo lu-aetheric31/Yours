@@ -61,6 +61,13 @@ assert.equal(profile.daily["2020-01-03"],9);
 assert.equal(charts.length,128);
 assert.equal(routes.length,100);
 assert(assets.wings && DATA.music.startsWith("data:audio/ogg"));
+assert.equal(islandRecord(16).stage,1);
+hit(433,302); assert.equal(page,"world"); draw();
+press("ArrowRight"); press("Enter"); assert.equal(page,"world"); assert.equal(island,1);
+press("ArrowLeft"); press("Enter"); assert.equal(page,"brief");
+press("Enter"); press("ArrowRight"); settle();
+press("Escape"); press("m"); assert.equal(page,"world"); press("Escape"); assert.equal(page,"pause");
+press("Escape"); assert.equal(moves,"0"); press("r"); press("Escape"); choose(4);
 hit(431,230);
 assert(greeting>0); assert.equal(page,"menu");
 assert(assets.courier); draw();
@@ -223,6 +230,10 @@ for (let n=0;n<charts.length;n++) {
     s=after;
   }
   const saved=JSON.stringify(profile);
+  hit(80,230); assert.equal(page,"world"); draw();
+  assert.equal(island,Math.floor(n/8)); assert.equal(islandRecord(island).count,n%8+1);
+  press("z"); draw(); assert.equal(historyStep,1);
+  press("Escape"); assert.equal(page,"complete"); assert.equal(JSON.stringify(profile),saved);
   press("ArrowUp"); press("Enter");
   assert.equal(page,"replay");
   let delivered=false;
@@ -264,6 +275,15 @@ for (let n=40;n<100;n++) for (let m=0;m<4;m++) {
   assert(won(s));
 }
 const beforeLetters=JSON.stringify(profile);
+press("m"); draw(); assert.equal(page,"world");
+for (let i=0;i<20;i++) {
+  assert.equal(islandRecord(i).stage,3);
+  if (island!==i) hit(...DATA.points[i]);
+  assert.equal(island,i); draw();
+  for (let k=1;k<=4;k++) { press("z"); draw(); assert.equal(historyStep,k%4) }
+}
+press("Enter"); assert.equal(page,"map"); assert.equal(chapter,3); press("Escape");
+console.log("All 20 restored islands and their histories passed");
 for (let region=0;region<20;region++) {
   const wings=region<16, i=wings?region:region-16;
   openBook(wings,i*(wings?8:10)); draw();

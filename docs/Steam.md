@@ -24,6 +24,8 @@ Your next delivery is on the other side of the bay. You could ask a bird to fold
 
 **Leave a brake behind you.** Swing across the bay on a spool of twine. When you land, the spool rolls onto the ice where you took off. Can you put it in just the right spot to stop your next slide? Over 24 Spool Swing puzzles, reverse direction and press red wax seals with the weight of the spool.
 
+**Watch the islands grow.** Your first crate of shingles lands beside a roofless post office. Bring enough mail and the roof goes up. Explore 20 islands, bring the fleet home and look back at how the coast has changed.
+
 **Take the coast route.** There are 40 more deliveries on cracking ice, wooden docks and star tunnels, plus a daily puzzle you can play offline.
 
 - See the flight path and the tiles you'll lose before you send.
@@ -52,7 +54,7 @@ Before a public release, test installation, launch, saving, controllers and reso
 
 ## Store artwork
 
-The [store folder](store) includes main, small, header and vertical capsules and twenty 1920 × 1080 gameplay captures. Lead with [Roaming Quay](store/roaming-quay.png), [Pocket Coast](store/pocket-coast.png), [Purl Inlet](store/purl-inlet.png), [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
+The [store folder](store) includes main, small, header and vertical capsules and twenty-one 1920 × 1080 gameplay captures. Lead with [World Map](store/world-map.png), [Roaming Quay](store/roaming-quay.png), [Pocket Coast](store/pocket-coast.png), [Purl Inlet](store/purl-inlet.png), [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
 
 ## Suggested content survey disclosure
 

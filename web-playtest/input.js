@@ -32,8 +32,11 @@ function selectRoute(id) {
 }
 function choose(id) {
   if (page!=="play") beep();
+  if (id===40 && (page==="pause" || page==="complete")) { openWorld(); return }
   switch (page) {
+    case "world": chooseIsland(id); break;
     case "menu":
+      if (id===14) {openWorld(); return}
       if (id===0) openWings(profile.wingRoute,true);
       else if (id===1) start(profile.route,true);
       else if (id===2) openBook(false,profile.route);
@@ -95,6 +98,7 @@ function choose(id) {
 }
 function escape() {
   switch (page) {
+    case "world": chooseIsland(23); break;
     case "play": if (aiming || pending===AIM_ROLL) toggleRoll(); else go("pause"); break;
     case "pause": go("play"); break;
     case "settings": choose(4); break;
@@ -108,6 +112,7 @@ function escape() {
 function navigate(d) {
   if (page==="play") { push(aiming || pending===AIM_ROLL?4+d:d); return }
   const step=d<=1?1:-1;
+  if (page==="world") { moveIsland(d); beep(500,.04); return }
   if (page==="map" || page==="flights") {
     const cols=page==="flights"?4:5;
     if (d%2) {
@@ -122,7 +127,10 @@ function navigate(d) {
   } else {
     if (page==="menu") {
       const j=menuOrder.indexOf(cursor);
-      if ((cursor===2 || cursor===4) && d%2===0) cursor=cursor===2?4:2;
+      if (cursor===14) cursor=step>0?2:3;
+      else if (cursor===3 && d===1) cursor=14;
+      else if ((cursor===2 || cursor===4) && d===3) cursor=14;
+      else if ((cursor===2 || cursor===4) && d%2===0) cursor=cursor===2?4:2;
       else if (cursor===2 || cursor===4) cursor=d===1?5:3;
       else if (cursor===5 && step<0) cursor=2;
       else cursor=menuOrder[(j+step+menuOrder.length)%menuOrder.length];
@@ -138,6 +146,13 @@ const arrows=["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"];
 function key(k,controller=false) {
   pad=controller;
   unlockAudio();
+  if (page==="world") {
+    if (k==="m" || k==="Escape") { choose(23); return }
+    if (k==="q") {choose(21); return}
+    if (k==="z") {choose(22); return}
+    if (k==="Enter" || k===" ") {choose(20); return}
+  }
+  if (k==="m" || (controller && k==="h" && page!=="play")) { openWorld(); return }
   const d=arrows.includes(k)?arrows.indexOf(k):["d","s","a","w"].indexOf(k);
   if (d>=0) { navigate(d); return }
   if (k==="Escape" || k==="p") { escape(); return }
@@ -174,7 +189,7 @@ canvas.addEventListener("pointermove",e=>{
   if (e.pointerType==="touch") return;
   const {hit}=pointer(e);
   canvas.style.cursor=hit?"pointer":"default";
-  if (hit && page!=="play" && hit.id!==11 && hit.id!==12) cursor=hit.id;
+  if (hit && page!=="play" && page!=="world" && hit.id!==40 && hit.id!==11 && hit.id!==12) cursor=hit.id;
 });
 canvas.addEventListener("pointerdown",e=>{
   pad=false; unlockAudio();
@@ -185,7 +200,7 @@ canvas.addEventListener("pointerdown",e=>{
     greeting=1.1; beep(920,.15); return;
   }
   if (hit) {
-    if (hit.id<11) cursor=hit.id;
+    if (hit.id<11 && page!=="world") cursor=hit.id;
     choose(hit.id);
   } else if (page==="play" && y>40 && y<302 && x>0 && x<(ice.wings?478:W)) {
     const [cx,cy]=center(state[0]), dx=x-cx, dy=y-cy;

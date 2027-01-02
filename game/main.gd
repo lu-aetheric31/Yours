@@ -257,6 +257,7 @@ func suggest():
 		sound.play("tick")
 
 func finish():
+	previous_stage=-1 if daily else World.info(book,region_id()).stage
 	var before=book.unlocked_coats()
 	var steps=inputs.length()
 	var best=mini(steps,old_best) if old_best>0 else steps
@@ -423,10 +424,47 @@ func arrive():
 			if d==AIM_ROLL: toggle_roll()
 			else: push(d)
 
+func open_world():
+	if page not in ["menu","pause","complete"]: return
+	map_return=page
+	map_cursor=cursor if cursor<40 else 0
+	if page!="menu" and not daily: island=region_id()
+	elif page=="menu" and cursor in range(6,12): island=book.chart_route(CAMPAIGN_STARTS[cursor-6])/8
+	elif page=="menu" and cursor in [0,1]: island=16+book.route/10
+	history_step=0
+	go("world",island)
+
+func choose_island(id):
+	if id==23:
+		go(map_return,map_cursor)
+		return
+	if id<20 and island!=id:
+		island=id
+		cursor=id
+		history_step=0
+		return
+	var r=World.info(book,island)
+	if id==22:
+		history_step=(history_step+1)%(r.stage+1)
+		return
+	if r.locked and id!=21:
+		sound.play("deny")
+		return
+	wing_mode=island<16
+	chapter=island if wing_mode else island-16
+	if id==21 or r.stage==3:
+		go("flights" if wing_mode else "map",0 if r.locked or r.stage==3 else r.target-r.first)
+	elif wing_mode: open_wings(r.target,true)
+	else: level(r.target,true)
+
 func choose(id):
 	if page=="play" and win_timer>0: return
 	sound.play("tick")
+	if id==40 and page in ["pause","complete"]:
+		open_world()
+		return
 	match page:
+		"world": choose_island(id)
 		"menu":
 			match id:
 				0: level(book.route,true)
@@ -445,6 +483,7 @@ func choose(id):
 				9: open_wings(book.copy_route,true)
 				10: open_wings(book.swing_route,true)
 				11: open_wings(book.pocket_route,true)
+				12: open_world()
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
@@ -536,6 +575,7 @@ func adjust(id,d):
 
 func escape():
 	match page:
+		"world": choose(23)
 		"menu": cursor=5
 		"play":
 			if aiming or buffer==AIM_ROLL: toggle_roll()
@@ -557,12 +597,19 @@ func direction(d):
 		push(d+4 if aiming or buffer==AIM_ROLL else d)
 	else:
 		var diff=1 if d<=1 else -1
-		if page=="settings" and d%2==0: adjust(cursor,diff)
+		if page=="world":
+			island=World.neighbor(island,d)
+			cursor=island
+			history_step=0
+		elif page=="settings" and d%2==0: adjust(cursor,diff)
 		elif page=="menu":
 			var order=MENU_ORDER
 			var j=order.find(cursor)
 			var split=order.size()-4
-			if j>=split and d%2==0: cursor=order[j^1]
+			if cursor==12: cursor=1 if diff>0 else 2
+			elif cursor==2 and d==1: cursor=12
+			elif cursor in [1,3] and d==3: cursor=12
+			elif j>=split and d%2==0: cursor=order[j^1]
 			elif j>=split and d%2: cursor=order[clampi(j+diff*2,split-1,order.size())%order.size()]
 			else: cursor=order[posmod(j+diff,order.size())]
 		elif page=="flights":
@@ -605,7 +652,7 @@ func _input(e):
 		for id in hits:
 			if hits[id].has_point(e.position): target=id
 		if e is InputEventMouseMotion:
-			if target>=0 and target!=cursor and page!="play" and not (page=="map" and target in [11,12]) and not (page=="flights" and target in [9,10]):
+			if target>=0 and target!=cursor and page not in ["play","world"] and target!=40 and not (page=="map" and target in [11,12]) and not (page=="flights" and target in [9,10]):
 				cursor=target
 				sound.play("tick",.85)
 			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if target>=0 else Input.CURSOR_ARROW)
@@ -644,6 +691,15 @@ func _input(e):
 			JOY_BUTTON_Y:KEY_H,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_BACK:KEY_R,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_Q,JOY_BUTTON_RIGHT_SHOULDER:KEY_E}.get(e.button_index,0)
 	else: key=e.keycode
+	if page=="world":
+		match key:
+			KEY_M,KEY_ESCAPE: escape(); return
+			KEY_Q: choose(21); return
+			KEY_Z: choose(22); return
+			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER: choose(20); return
+	if key==KEY_M or (pad and key==KEY_H and page!="play"):
+		open_world()
+		return
 	match key:
 		KEY_LEFT,KEY_A: direction(2)
 		KEY_RIGHT,KEY_D: direction(0)

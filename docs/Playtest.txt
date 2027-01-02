@@ -1,4 +1,4 @@
-FLOE POST — Playtest 1.7.0
+FLOE POST — Playtest 1.8.0
 
 Choose the folder for your computer. Extract this entire ZIP first.
 
@@ -14,6 +14,18 @@ Linux (64-bit)
 Run Floe Post.x86_64 in the Linux folder. Keep Floe Post.pck beside it.
 If needed, run chmod +x "Floe Post.x86_64" from that folder, then
 ./"Floe Post.x86_64"
+
+WORLD MAP
+Click World Map or use M or controller Y on the title screen, while
+paused or after a campaign delivery. Use arrows or the D-pad to pick
+an island. Enter or A travels there. Q or LB opens its route book.
+Click once to inspect an island and again to travel. Esc or B returns.
+
+Your first delivery brings supplies. At halfway, a landmark appears.
+Finish every route on the island to restore it. Use Z or controller X
+to compare earlier stages. Replaying a route won't count twice. Your
+existing deliveries already count, even if you played before 1.8.
+Restore all 20 islands to see the festival.
 
 HOW TO PLAY
 Click the penguin on the title screen to say hello. Watch for a wave,
@@ -77,7 +89,7 @@ Mouse clicks and controller left stick also work.
 PLAYTEST FEEDBACK
 Please tell the organizer which platform you used, whether the game
 launched and saved, where you got stuck, and anything confusing.
-Did the animations make it easy to follow your moves and pickups?
+Could you see what changed on your island after a delivery?
 Include the route number and steps to reproduce any bugs.
 
 Windows and Linux builds have had their game data checked on macOS.

@@ -162,6 +162,7 @@ function push(d) {
   beep(swap?490:swing?260:trip ? 740 : 300+d*45, swing ? .23 : trip ? .18 : .12);
 }
 function finish() {
+  previousStage=daily?-1:islandRecord(regionId()).stage;
   const n=moves.length, before=outfits();
   if (daily) profile.daily[day]=Math.min(profile.daily[day]||Infinity,n);
   else {

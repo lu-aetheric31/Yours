@@ -1,4 +1,4 @@
-extends "res://game/pocket_view.gd"
+extends "res://game/world_view.gd"
 const MENU_ORDER=[6,7,8,9,10,11,0,2,1,3,4,5]
 const CAMPAIGN_STARTS=[0,Wings.NIGHT_START,Wings.DRIFT_START,Wings.COPY_START,Wings.SWING_START,Wings.POCKET_START]
 const Coast=preload("res://game/coast.gd")
@@ -20,6 +20,9 @@ const CARDS=[
 func _draw():
 	if not book: return
 	hits.clear()
+	if page=="world":
+		world_map(clock if not book.prefs[3] else 1.0)
+		return
 	var title=page in ["menu","guide","credits"] or (page=="settings" and get("return_to")=="menu")
 	var backdrop=-1 if title else chapter
 	if not plates.has(backdrop):
@@ -52,9 +55,12 @@ func _draw():
 		"guide": guide()
 		"credits": credits()
 		"settings": settings()
-		"pause": pause_panel()
+		"pause":
+			pause_panel()
+			map_button(40,"Y  World map" if pad else "M  World map",16,164,130,25)
 		"complete":
 			receipt()
+			if not daily: world_badge(time)
 			if not book.prefs[3]:
 				var hop=sin(PI*minf(1,page_age/.48))*9
 				bird(199,120-hop,1.5,time,false,false,"cheer" if page_age<.9 else "wave")
@@ -161,7 +167,8 @@ func main_menu(t):
 	for k in 4:
 		var i=[1,3,4,5][k]
 		option(i,names[i],55+(k%2)*112,301+(k/2)*25,106,21)
-	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast"]
+	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast","Visit the islands"]
+	map_button(12,"Y   World map" if pad else "M   World map",345,294,170,23,GOLD if cursor==12 else BLUE)
 	slab(290,324,325,24,Color(NIGHT,.9),3)
 	label(blurb[cursor],302,333,PALE)
 	if cursor in order and cursor!=2:
@@ -185,6 +192,11 @@ func main_menu(t):
 	elif cursor==7: lantern(Vector2(354,248),true,2.2)
 
 func board(t):
+	if not daily:
+		var home=region_id()
+		var stage=World.info(book,home).stage
+		paint_island(home,stage,34,235,.84)
+		if stage==3: star(43,212+2*sin(t*2),2,GOLD)
 	var s=tile_size()
 	var pocket=pocket_mode()
 	var order=ice.layout(state.z) if pocket else PackedInt32Array()

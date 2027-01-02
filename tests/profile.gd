@@ -1,4 +1,5 @@
 extends SceneTree
+const World=preload("res://game/world.gd")
 const Book = preload("res://game/logbook.gd")
 func _initialize():
 	# Use a dedicated disposable filename, even when testing on a player's machine.
@@ -46,6 +47,9 @@ func _initialize():
 	valid=valid and restored.wing_gold(64)==1 and restored.copy_route==65 and restored.copy_path=="040"
 	valid=valid and restored.wing_gold(80)==1 and restored.swing_route==81 and restored.swing_path=="04"
 	valid=valid and restored.wing_gold(104)==1 and restored.pocket_route==105 and restored.pocket_path=="014"
+	for i in World.STARTS:
+		valid=valid and World.info(restored,i).stage==1 and not World.info(restored,i).locked
+		valid=valid and World.info(restored,i+1).locked
 	valid=valid and restored.daily.get("2001-04-05")==11 and restored.prefs[0]==2
 	DirAccess.remove_absolute(file)
 	valid=valid and Book.new(false,file).path=="232"

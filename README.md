@@ -6,6 +6,14 @@
 
 Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 168 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
 
+## World map
+
+Open **World Map** on the title screen, pause screen or a campaign receipt. Press **M** on the keyboard or **Y** on a controller. Select one of the 20 islands with the arrows or D-pad. Click an island to inspect it and click again to sail. Enter or A continues its next delivery. Q or LB opens the route book. Esc or B takes you back.
+
+![The islands after 137 deliveries, with the restored glasshouse on Orchid Sound](docs/store/world-map.png)
+
+The first delivery brings supplies. Halfway through the island's routes, the landmark takes shape. Finish the region to bring its village back to life. Press **Z** or **X** on a controller to look through earlier stages. The map, receipts and puzzle scenery all reflect your saved deliveries. Replays, stamp counts and Daily Post never advance construction. Restore all 20 islands for a festival.
+
 ## Meet the courier
 
 Click the penguin on the title screen to say hello. Wait a moment and the courier will take out a letter to read. On the ice, watch for the skating stride, a quick stop and the envelopes flying into your mail counter. Reduced motion in Settings keeps these effects still. The animations never add a wait between moves.
@@ -138,6 +146,8 @@ The packaging script works in a temporary copy and creates separate folders and 
 - `tests/pocket.gd` checks every possible action along each shortest route. Disabling swaps prevents par on all 24 routes. Keeping the mailbox fixed prevents par on the last 14. The final eight also require the mirror rule.
 - Launch an exported game with `-- --test --check-delivery` to play the first Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing and Pocket Coast puzzles with a disposable profile and exit.
 - `tools/capsules.gd`, `tests/capture.gd`, `tests/flight_capture.gd`, `tests/stamp_capture.gd`, `tests/copy_capture.gd`, `tests/swing_capture.gd` and `tests/pocket_capture.gd` generate the [store art and screenshots](docs/store). Use a graphical session and pass `-- --test` to the capture scripts. See the [Steam release notes](docs/Steam.md).
+
+The map reads the same campaign scores used by the route books. `game/world.gd` defines the islands, milestones and notes. `game/islands.gd` draws the four stages of each island. Run `"$GODOT" --headless --script tools/world_sheet.gd` after editing island artwork. The offline playtest build reads the map data from Godot and bundles the resulting sheet. The graphical test `tests/world_capture.gd` with `-- --test` generates the map screenshot from temporary sample progress.
 
 The courier uses ten pixel poses in each of the five outfits. After changing the artwork, run `"$GODOT" --headless --script tools/courier_sheet.gd` to update the browser sprites. Run `"$GODOT" --script tests/life_capture.gd -- --test` in a graphical session to capture the gestures and delivery sequence in `build/life/`.
 

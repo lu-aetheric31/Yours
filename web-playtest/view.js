@@ -20,6 +20,11 @@ function center(i) {
   return [(ice.wings?267:320)+(i%ice.w-(ice.w-1)/2)*s,172+(Math.floor(i/ice.w)-(ice.h-1)/2)*s];
 }
 function drawBoard(){
+ if (!daily) {
+   const i=regionId(),stage=islandRecord(i).stage;
+   paintIsland(i,stage,34,235,.84);
+   if(stage===3) star(43,212+2*Math.sin(t*2),2,C.gold);
+ }
  let s=size();
  const order=ice.pocket?layout(state[2]):null;
  if (ice.pocket) pocketBase();
@@ -145,7 +150,8 @@ function menu() {
     "One puzzle a day","Sound, motion and colors","Learn the ice","Carry sparks across the sea",
     "Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast"];
   slab(290,324,325,24,"#101936ee");
-  label(desc[cursor],302,333,C.snow);
+  mapButton(14,pad?"Y   World map":"M   World map",345,294,170,23,cursor===14?C.gold:C.blue);
+  label(cursor===14?"Visit the islands":desc[cursor],302,333,C.snow);
   if (cursor===10) satchel(347,234+Math.sin(t*2)*2,2.18,-.1);
   if (cursor===9) {
     for (let i=0;i<12;i++) {
@@ -298,16 +304,18 @@ function draw() {
     rect(x,y,1+(i%7===0?1:0),1,"#ffffff88");
   }
   hits=[];
+  if (page==="world") { worldMap(); return }
   if (["play","replay","pause","complete","how"].includes(page) || (page==="settings" && !title)) drawBoard();
   switch (page) {
     case "menu": menu(); break;
     case "brief": briefing(); break;
     case "flights": case "map": bookView(); break;
     case "reread": case "letter": case "airletter": case "postcard": reply(); break;
-    case "complete": receipt(); celebrate(); break;
+    case "complete": receipt(); celebrate(); if (!daily) worldBadge(); break;
     case "guide": case "how": guide(); break;
     case "pause": {
       panel(191,48,258,264);
+      mapButton(40,pad?"Y  World map":"M  World map",16,164,130,25);
       label(ice.wings?flightTitle():"Paused",320,73,C.snow,2,1);
       const rows=["Resume","Restart","Settings",ice.wings?chartBook():"Route book","Main menu"];
       if (ice.wings) rows.push(ice.pocket?"Pocket guide":ice.swing?"Swing guide":ice.drift?"Stamp guide":"How to fly");
