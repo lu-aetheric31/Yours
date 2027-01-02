@@ -29,6 +29,13 @@ def gd_array(file, name, count):
 
 
 data = {
+    "marks": gd_array("winter.gd", "MARKS", 2),
+    "dispatches": gd_array("winter.gd", "DISPATCHES", 12),
+    "winter": gd_array("winter.gd", "ROUTES", 12),
+    "scenes": gd_array("winter.gd", "SCENES", 13),
+    "cast": gd_array("winter.gd", "CAST", 5),
+    "choices": gd_array("winter.gd", "REPLIES", 3),
+    "answers": gd_array("winter.gd", "ANSWERS", 6),
     "routes": gd_array("routes.gd", "BOOK", 100),
     "charts": gd_array("airmail.gd", "CHARTS", 128),
     "notes": gd_array("world.gd", "NOTES", 20),
@@ -45,11 +52,11 @@ data = {
     "music": uri(root / "art/winter.ogg", "audio/ogg"),
 }
 script = "\n".join((web / name).read_text(encoding="utf8") for name in
-                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "courier.js", "world.js", "view.js", "input.js"])
+                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "courier.js", "world.js", "winter.js", "view.js", "input.js"])
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Playtest 1.8</title>
+<title>Floe Post — Playtest 1.9</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -65,14 +72,26 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    BROWSER PLAYTEST 1.8
+guide = """FLOE POST    /    BROWSER PLAYTEST 1.9
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
 
+THE LAST WINTER POST
+Select Story Campaign on the title screen, press T or use controller X.
+Find out what happened to the missing postmaster in 12 deliveries.
+Read the letter, then start the delivery or choose a reply. Use arrows
+and Enter or the D-pad and A. Your replies change later letters.
+
+Click a numbered tab or use Q and E or the shoulder buttons to revisit
+chapters. To change a reply, start that delivery with the new answer.
+Pause and choose Story Book to return to your letters. Each chapter
+keeps its own moves and best score. The star opens your final letter.
+The other seven campaigns keep their own island and outfit progress.
+
 Click World Map on the title screen, or press M from the menu, pause
-screen or a delivery receipt. Pick any island to see what your mail
+screen or a map route receipt. Pick any island to see what your mail
 has changed. Arrows explore, Enter travels, Q opens the route book,
 Z looks back at earlier stages and Esc returns. You can tap the
 islands and buttons directly. On a controller use Y, D-pad, A, LB,
@@ -139,7 +158,7 @@ Q / E or shoulder buttons              Change region in a book
 Click or tap toward a destination to skate. Right-click to undo.
 Use the on-screen buttons for controls. Turn phones sideways to play.
 
-All seven campaigns save separately. There are 168 deliveries, plus
+All eight campaigns save separately. There are 180 deliveries, plus
 Daily Post. Progress stays in your browser when local storage is
 available. Keep the file in the same place and use the same browser.
 Private windows and some browsers can limit local saves.

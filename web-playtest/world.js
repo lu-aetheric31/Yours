@@ -16,6 +16,7 @@ function islandRecord(i) {
   return {campaign,total,first,count,stage,locked:limit<first,target:Math.min(target,limit)};
 }
 function openWorld() {
+  if (episode>=0) return;
   if (!["menu","pause","complete"].includes(page)) return;
   mapReturn=page; mapCursor=cursor===40?0:cursor;
   if (page!=="menu" && !daily) island=regionId();

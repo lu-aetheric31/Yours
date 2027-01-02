@@ -40,9 +40,9 @@ static func last_chart(start:int)->int:
 	if start==DRIFT_START: return COPY_START-1
 	return DRIFT_START-1 if start==NIGHT_START else NIGHT_START-1
 
-func _init(index: int, use_wind := true, use_twin := true, use_relay := true):
+func _init(index: int, use_wind := true, use_twin := true, use_relay := true, custom: Array = []):
 	super(-1)
-	var chart: Array = CHARTS[index]
+	var chart: Array = custom if custom else CHARTS[index]
 	title = chart[0]
 	par = chart[2]
 	slots = chart[3]

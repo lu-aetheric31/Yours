@@ -6,8 +6,8 @@ const dirs = [1,0,-1,0], dys = [0,1,0,-1];
 const coasts = ["Driftwood Bay","Ember Inlet","Glass Strait","Starfall Sound"];
 let ice;
 
-function make(idx, mirror=0, wings=false) {
-  const [name,grid,par,slots=0] = (wings ? charts : routes)[idx];
+function make(idx, mirror=0, wings=false, custom=null) {
+  const [name,grid,par,slots=0] = custom || (wings ? charts : routes)[idx];
   const pocket=wings && idx>=POCKET_START;
   let rows = grid.slice();
   if (pocket) rows.push(charts[idx][5]);

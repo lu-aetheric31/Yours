@@ -4,11 +4,13 @@
 
 **Short description**
 
-Pack a strip of coastline in your mailbag and take the mailbox with you. Skate a flight path for a paper bird, peel up postage stamps and swing across open water in 168 cozy puzzles about a little penguin with a very big route.
+Pack a strip of coastline in your mailbag and take the mailbox with you. Skate a flight path for a paper bird, peel up postage stamps and swing across open water in 180 cozy puzzles about a little penguin with a very big route.
 
 **About the game**
 
 Your next delivery is on the other side of the bay. You could ask a bird to fold you a bridge. Or you could bring the bay with you.
+
+**Find the missing postmaster.** In The Last Winter Post, the only clue to Alba's whereabouts is a fish stain on an envelope. Follow a trail of letters across 12 deliveries. Pick the stamp Pip prints on your bridges, help Kit plan supper and listen for an answering bell. The last letter has your name on it.
 
 **Fit an island in your mailbag.** Unzip the row of ice under your skates and trade it for the one in your bag. Take a dock out to sea, move a mailbox to a new island and figure out why the tailor sewed your bag inside out. Pocket Coast has 24 puzzles across three regions.
 
@@ -54,7 +56,7 @@ Before a public release, test installation, launch, saving, controllers and reso
 
 ## Store artwork
 
-The [store folder](store) includes main, small, header and vertical capsules and twenty-one 1920 × 1080 gameplay captures. Lead with [World Map](store/world-map.png), [Roaming Quay](store/roaming-quay.png), [Pocket Coast](store/pocket-coast.png), [Purl Inlet](store/purl-inlet.png), [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
+The [store folder](store) includes main, small, header and vertical capsules and twenty-two 1920 × 1080 gameplay captures. Lead with [The Last Winter Post](store/story.png), [World Map](store/world-map.png), [Roaming Quay](store/roaming-quay.png), [Pocket Coast](store/pocket-coast.png), [Purl Inlet](store/purl-inlet.png), [Turnabout Bay](store/turnabout-bay.png), [Spool Swing](store/spool-swing.png), [Sealing Cove](store/sealing-cove.png), [Orchid Sound](store/orchid-sound.png), [Carbon Copy](store/carbon-copy.png), [Stamp Drift](store/stamp-drift.png), [Copper Keys](store/copper-keys.png), [Night Shift](store/night-shift.png), [Twin Flight](store/twin-flight.png), [Paper Wings](store/paper-wings.png) and [Mirror Reach](store/mirror-reach.png). The screenshots are integer-scaled from the native 640 × 360 pixel canvas. See Valve's [store graphical asset guidance](https://partner.steamgames.com/doc/store/assets/standard).
 
 ## Suggested content survey disclosure
 

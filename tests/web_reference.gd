@@ -17,9 +17,11 @@ func view_state(g,s):
 
 func _initialize():
 	var results=[]
-	for n in Air.CHARTS.size():
+	const Winter=preload("res://game/winter.gd")
+	for n in Air.CHARTS.size()+Winter.ROUTES.size():
 		var g
-		if n>=Air.POCKET_START: g=Pocket.new(n)
+		if n>=Air.CHARTS.size(): g=Air.new(0,true,true,true,Winter.ROUTES[n-Air.CHARTS.size()])
+		elif n>=Air.POCKET_START: g=Pocket.new(n)
 		elif n>=Air.SWING_START: g=Swing.new(n)
 		elif n>=Air.DRIFT_START: g=Stamps.new(n)
 		else: g=Air.new(n)

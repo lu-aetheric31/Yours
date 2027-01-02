@@ -1,4 +1,4 @@
-extends "res://game/world_view.gd"
+extends "res://game/story_view.gd"
 const MENU_ORDER=[6,7,8,9,10,11,0,2,1,3,4,5]
 const CAMPAIGN_STARTS=[0,Wings.NIGHT_START,Wings.DRIFT_START,Wings.COPY_START,Wings.SWING_START,Wings.POCKET_START]
 const Coast=preload("res://game/coast.gd")
@@ -43,6 +43,7 @@ func _draw():
 		var y=posmod(int(i*61+time*(8+i%12)),360)
 		rect(x,y,2 if i%7==0 else 1,1+i%2,Color(SNOW,.26+(i%5)*.12))
 	if title: title_scene(time)
+	elif page=="winter": story_page(time)
 	elif page not in ["map","letter","postcard","brief","flights","airletter","reread"]: board(time)
 	match page:
 		"menu": main_menu(time)
@@ -57,10 +58,11 @@ func _draw():
 		"settings": settings()
 		"pause":
 			pause_panel()
-			map_button(40,"Y  World map" if pad else "M  World map",16,164,130,25)
+			if episode<0: map_button(40,"Y  World map" if pad else "M  World map",16,164,130,25)
 		"complete":
 			receipt()
-			if not daily: world_badge(time)
+			if episode>=0: story_postmark(time)
+			elif not daily: world_badge(time)
 			if not book.prefs[3]:
 				var hop=sin(PI*minf(1,page_age/.48))*9
 				bird(199,120-hop,1.5,time,false,false,"cheer" if page_age<.9 else "wave")
@@ -167,8 +169,9 @@ func main_menu(t):
 	for k in 4:
 		var i=[1,3,4,5][k]
 		option(i,names[i],55+(k%2)*112,301+(k/2)*25,106,21)
-	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast","Visit the islands"]
-	map_button(12,"Y   World map" if pad else "M   World map",345,294,170,23,GOLD if cursor==12 else BLUE)
+	var blurb=["40 classic deliveries","Replay a coast route","One puzzle a day","Sound, motion and colors","Learn the ice","Save and exit","Fold your slides into a bird","Carry sparks across the sea","Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast","Visit the islands","The Last Winter Post   /   %02d of 12"%book.winter_page()]
+	map_button(13,"X   Story campaign" if pad else "T   Story campaign",290,294,170,23,GOLD if cursor==13 else PETROL)
+	map_button(12,"Y   World map" if pad else "M   World map",468,294,147,23,GOLD if cursor==12 else BLUE)
 	slab(290,324,325,24,Color(NIGHT,.9),3)
 	label(blurb[cursor],302,333,PALE)
 	if cursor in order and cursor!=2:
@@ -339,7 +342,7 @@ func board(t):
 	if not aiming and hint>=0 and hint<4 and trail.is_empty():
 		var to=pos+Vector2(Ice.DIR[hint])*(24+roundf(sin(t*6)*2))
 		arrow(to,hint)
-	elif wing_mode and number in [0,32,48,64,72,80,104] and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
+	elif wing_mode and (episode==0 or (episode<0 and number in [0,32,48,64,72,80,104])) and page=="play" and trail.is_empty() and hint<0 and inputs in ["","04"]:
 		arrow(pos+Vector2(20+roundf(sin(t*5)*2),0),0)
 	elif not wing_mode and number==0 and inputs=="" and page=="play":
 		for d in [0,3]: arrow(pos+Vector2(Ice.DIR[d])*(27+roundf(sin(t*5)*2)),d)
@@ -348,7 +351,7 @@ func board(t):
 
 func play_hud():
 	slab(10,8,302,30,Color(NIGHT,.88),4)
-	label(Wings.REGIONS[chapter] if wing_mode else (Ice.DISTRICTS[chapter] if not daily else day),22,12,CYAN,1,0,2)
+	label("The Last Winter Post" if episode>=0 else Wings.REGIONS[chapter] if wing_mode else (Ice.DISTRICTS[chapter] if not daily else day),22,12,CYAN,1,0,2)
 	label(("%02d "%(local_number()+1) if not daily else "")+ice.title,22,21,SNOW,2)
 	slab(323,8,256,30,Color(NIGHT,.88),4)
 	blit(sprites.mail,334,17)

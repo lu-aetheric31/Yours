@@ -62,7 +62,7 @@ assert.equal(charts.length,128);
 assert.equal(routes.length,100);
 assert(assets.wings && DATA.music.startsWith("data:audio/ogg"));
 assert.equal(islandRecord(16).stage,1);
-hit(433,302); assert.equal(page,"world"); draw();
+hit(532,302); assert.equal(page,"world"); draw();
 press("ArrowRight"); press("Enter"); assert.equal(page,"world"); assert.equal(island,1);
 press("ArrowLeft"); press("Enter"); assert.equal(page,"brief");
 press("Enter"); press("ArrowRight"); settle();
@@ -294,6 +294,40 @@ for (let region=0;region<20;region++) {
 assert.equal(JSON.stringify(profile),beforeLetters);
 console.log("40 coast deliveries, 240 daily layouts and 20 archived letters passed");
 `);
+const winter=boot();
+winter(helpers+`
+assert.equal(winterPage(),0);
+const scores=JSON.stringify([profile.wingBest,profile.nightBest,profile.wingRoute,profile.nightRoute]);
+hit(381,304); draw(); assert.equal(page,"winter");
+press("e"); assert.equal(episode,0);
+hit(365,323); press("ArrowRight"); settle();
+press("Escape"); choose(3); press("Escape"); key("z",true); key("Enter",true);
+assert.equal(moves,"0"); press("r");
+for (let i=0;i<12;i++) {
+  if (i) {
+    assert.equal(page,"winter"); assert.equal(episode,i); draw();
+    if (DATA.scenes[i][4]>=0) hit(510,323); else press("Enter");
+  }
+  assert.equal(ice.name,DATA.winter[i][0]); draw(); playRoute();
+  assert.equal(profile.winterBest[i],ice.par);
+  assert.equal(profile.winterPaths[i],"");
+  choose(3); draw(); press("Escape"); choose(0);
+}
+draw();
+assert.equal(episode,12);
+assert.equal(JSON.stringify(profile.replies),"[1,1,1]");
+for (let i=0;i<6;i++) assert.equal(storyLine("@"+i),DATA.answers[i][1]);
+assert.equal(JSON.stringify([profile.wingBest,profile.nightBest,profile.wingRoute,profile.nightRoute]),scores);
+`);
+boot()(helpers+`
+press("t"); assert.equal(episode,12);
+press("q"); assert.equal(episode,11);
+hit(330,33); assert.equal(episode,1); assert.equal(cursor,1);
+hit(298,325); assert.equal(profile.replies[0],0);
+press("Escape"); choose(4); press("t"); draw(); assert.equal(episode,12);
+assert.equal(storyLine("@3"),DATA.answers[3][0]);
+console.log("Twelve Winter Post deliveries, reply changes, ending and reload passed");
+`);
 const privateWindow=boot(true);
 privateWindow(helpers+`
 assert(!persistent);
@@ -316,9 +350,10 @@ if (process.env.GODOT) {
     let comparisons=0;
     const unpack=s=>[s[0],s[1],String(s[2]),s[3]];
     const reference=${reference};
-    assert.equal(reference.length,charts.length);
+    assert.equal(reference.length,charts.length+DATA.winter.length);
     reference.forEach(([path,steps],n)=>{
-      ice=make(n,0,true);
+      const ep=n-charts.length;
+      ice=ep<0?make(n,0,true):make(DATA.scenes[ep][0]*8,0,true,DATA.winter[ep]);
       let s=initial();
       assert.equal(path,solve(s));
       for (let j=0;j<steps.length;j++) {

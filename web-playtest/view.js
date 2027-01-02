@@ -75,7 +75,7 @@ function drawBoard(){
 
 function drawHUD() {
   slab(10,8,302,30,"#101936eb");
-  label(daily?day:(ice.wings?DATA.regions:coasts)[chapter],22,12,C.cyan);
+  label(episode>=0?"The Last Winter Post":daily?day:(ice.wings?DATA.regions:coasts)[chapter],22,12,C.cyan);
   label((daily?"":two(localLevel()+1)+" ")+ice.name,22,21,C.snow,2);
   slab(323,8,256,30,"#101936eb");
   pic("mail",334,17);
@@ -150,8 +150,9 @@ function menu() {
     "One puzzle a day","Sound, motion and colors","Learn the ice","Carry sparks across the sea",
     "Peel up your own path","One stamp makes two prints","Swing on a moving spool","Pack a row of the coast"];
   slab(290,324,325,24,"#101936ee");
-  mapButton(14,pad?"Y   World map":"M   World map",345,294,170,23,cursor===14?C.gold:C.blue);
-  label(cursor===14?"Visit the islands":desc[cursor],302,333,C.snow);
+  mapButton(15,pad?"X   Story campaign":"T   Story campaign",290,294,170,23,cursor===15?C.gold:C.petrol);
+  mapButton(14,pad?"Y   World map":"M   World map",468,294,147,23,cursor===14?C.gold:C.blue);
+  label(cursor===15?"The Last Winter Post   /   "+two(winterPage())+" of 12":cursor===14?"Visit the islands":desc[cursor],302,333,C.snow);
   if (cursor===10) satchel(347,234+Math.sin(t*2)*2,2.18,-.1);
   if (cursor===9) {
     for (let i=0;i<12;i++) {
@@ -206,7 +207,7 @@ function bookView() {
 }
 
 function receipt() {
-  const best=daily?profile.daily[day]:(ice.wings?chartProfile(level).scores:profile.best)[localLevel()];
+  const best=episode>=0?profile.winterBest[episode]:daily?profile.daily[day]:(ice.wings?chartProfile(level).scores:profile.best)[localLevel()];
   const last=!daily && (level+1)%(ice.wings?8:10)===0;
   panel(155,54,330,ice.wings?265:237);
   if (ice.pocket) satchel(320,98,1.7,-.12);
@@ -222,7 +223,7 @@ function receipt() {
   const n=moves.replace(/[0-3]/g,"").length;
   if (newOutfit) label("New color in Settings!",320,184,C.sun,1,1);
   else if (ice.wings) label((moves.length-n)+" slides   /   "+n+(ice.pocket?" swap":ice.swing?" swing":ice.drift?" strip":" flight")+(n===1?"":"s"),320,184,C.sun,1,1);
-  button(0,last?"Read reply":daily?"Main menu":ice.wings && !ice.pocket && !ice.swing && !ice.drift?"Next flight":"Next route",189,207,262,27);
+  button(0,episode>=0?(episode===11?"Open last letter":"Next chapter"):last?"Read reply":daily?"Main menu":ice.wings && !ice.pocket && !ice.swing && !ice.drift?"Next flight":"Next route",189,207,262,27);
   button(1,"Retry",189,246,daily?262:123);
   if (!daily) button(2,ice.wings?chartBook():"Route book",324,246,127);
   if (ice.wings) button(3,"Watch replay",189,280,262,24);
@@ -304,6 +305,7 @@ function draw() {
     rect(x,y,1+(i%7===0?1:0),1,"#ffffff88");
   }
   hits=[];
+  if (page==="winter") { storyPage(); return }
   if (page==="world") { worldMap(); return }
   if (["play","replay","pause","complete","how"].includes(page) || (page==="settings" && !title)) drawBoard();
   switch (page) {
@@ -311,11 +313,11 @@ function draw() {
     case "brief": briefing(); break;
     case "flights": case "map": bookView(); break;
     case "reread": case "letter": case "airletter": case "postcard": reply(); break;
-    case "complete": receipt(); celebrate(); if (!daily) worldBadge(); break;
+    case "complete": receipt(); celebrate(); if (episode>=0) storyPostmark(); else if (!daily) worldBadge(); break;
     case "guide": case "how": guide(); break;
     case "pause": {
       panel(191,48,258,264);
-      mapButton(40,pad?"Y  World map":"M  World map",16,164,130,25);
+      if (episode<0) mapButton(40,pad?"Y  World map":"M  World map",16,164,130,25);
       label(ice.wings?flightTitle():"Paused",320,73,C.snow,2,1);
       const rows=["Resume","Restart","Settings",ice.wings?chartBook():"Route book","Main menu"];
       if (ice.wings) rows.push(ice.pocket?"Pocket guide":ice.swing?"Swing guide":ice.drift?"Stamp guide":"How to fly");

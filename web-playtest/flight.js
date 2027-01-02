@@ -36,7 +36,7 @@ function airLayer() {
   for (let i=0; i<ice.cells.length; i++) {
     const bit=ice.sea[i], [x,y]=center(i);
     if (bit) {
-      if (bridge & bit) envelope(x,y,s,ready && !(trip.mask & bit));
+      if (bridge & bit) { envelope(x,y,s,ready && !(trip.mask & bit)); searchStamp(x-10,y+10) }
       else if (active && (previous & bit) && anim.elapsed<240 && !reduced) {
         const u=anim.elapsed/240;
         envelope(x+6*Math.sin(u*Math.PI),y-u*20,s*(1-u),false,u*.75);
@@ -140,7 +140,12 @@ function ticket() {
     const goals=Object.values(ice.lanterns).filter(Boolean);
     const lit=goals.filter(bit=>state[1]&bit).length;
     lantern(x+23,y+145,lit===goals.length,.76);
-    label("Lamps  "+lit+"/"+goals.length,x+44,y+141,C.deep);
+    if (bells.length) {
+      label(lit+"/"+goals.length,x+40,y+141,C.deep);
+      const rung=!!(state[1]&bells[0]);
+      bell(x+83,y+145,rung);
+      label(rung?"1/1":"0/1",x+104,y+141,C.deep);
+    } else label("Lamps  "+lit+"/"+goals.length,x+44,y+141,C.deep);
   } else if (bells.length) {
     const n=bells.filter(bit=>state[1]&bit).length;
     bell(x+25,y+145,n===bells.length);
@@ -161,32 +166,38 @@ function ticket() {
 }
 
 function wingTip() {
+  const lesson=episode<0?level:-1;
+  if (episode>=0 && !moves) return DATA.scenes[episode][3];
+  if (episode===0 && moves==="0") return pad?"Press A to send the bird.":"Press Space or click Send to unfold the bridge.";
+  if (episode===0 && moves==="04") return "Skate right over your paper bridge to the red mailbox.";
   if (isNight()) {
     if (anim?.trip) return "A spark lights the first dark lantern it reaches.";
-    if (level===32) {
+    if (lesson===32) {
       if (!moves) return "Slide right. Your bird will copy the trip from its green perch.";
       if (moves==="0") return "Send the bird. Gold dots show the spark moving between lanterns.";
       if (state[1]===ice.all) return "Lantern lit! Skate right across the bridge to deliver the mail.";
     }
-    if (level===34 && moves==="04") return "One spark per bird. Skate right, then send again to light the last lamp.";
+    if (lesson===34 && moves==="04") return "One spark per bird. Skate right, then send again to light the last lamp.";
     if (ice.sea[state[0]]) return "Skate onto solid ice to fly again. Your lamps will stay lit.";
     if (state[1]===ice.all) return "All lights on. Deliver the mail to the red mailbox.";
+    if ((state[1]&ice.goals)===ice.goals && Object.values(ice.bells).some(b=>!(state[1]&b)))
+      return "Lanterns lit. Fly across the supper bell.";
     if ((state[1]&ice.goals)===ice.goals) return "Lanterns lit. Pick up the remaining letters.";
-    if (level===40) return "Purple mirrors green. Each can take a spark from the same lantern.";
-    if (level===37) return "The pinwheel turns the rest of the flight clockwise.";
+    if (lesson===40) return "Purple mirrors green. Each can take a spark from the same lantern.";
+    if (lesson===37) return "The pinwheel turns the rest of the flight clockwise.";
     if (!reason(state) && flight(state[3],state[1]).lights)
       return "Gold dots carry a spark. A star marks the lantern about to light.";
     if (state[1]&ice.goals) return "Your new lights can supply sparks on the next flight.";
     return "Fly over a lit lantern first, then a dark one. Watch the gold dots.";
   }
   if (anim?.trip) return ice.perches.length===2?"Two birds fold one bridge from your slides.":"The bird folds a bridge from your slides.";
-  if (level===0) {
+  if (lesson===0) {
     if (!moves) return "Slide right to collect the letter and record two tiles.";
     if (moves==="0") return pad?"Press A to send the bird.":"Press Space or tap Send to unfold the bridge.";
     if (state[2]) return "Skate right across the paper bridge to deliver the mail.";
   }
-  if (level===1 && !state[2]) return "The bird starts at its green perch, wherever you skate.";
-  if (level===2 && !state[2]) {
+  if (lesson===1 && !state[2]) return "The bird starts at its green perch, wherever you skate.";
+  if (lesson===2 && !state[2]) {
     if (!moves) return "Fill both slots. Try right, then up. The bird copies both.";
     if (moves==="0") return "Skate up to the green perch to record your second slide.";
     if (moves==="03") return "Send the bird. It will fly two tiles east, then two north.";
@@ -195,9 +206,9 @@ function wingTip() {
   if (ice.sea[state[0]]) return "You can skate on paper. Send again from solid ice.";
   if (!reason(state) && (state[2]&~flight(state[3],state[1]).mask)) return "A new flight lifts the old bridge. Red crosses mark lost tiles.";
   if (state[1]===ice.all && state[2]) return "Mail ready. Find a way to the red mailbox.";
-  if (level===8) return "Fly over the gold bell to ring it. Then deliver your letter.";
-  if (level===16) return "The pink pinwheel turns the rest of the flight clockwise.";
-  if (level===24) return "Two birds. The purple perch swaps left and right.";
+  if (lesson===8) return "Fly over the gold bell to ring it. Then deliver your letter.";
+  if (lesson===16) return "The pink pinwheel turns the rest of the flight clockwise.";
+  if (lesson===24) return "Two birds. The purple perch swaps left and right.";
   if (state[2]) return "You can send again. Each new flight replaces the last bridge.";
   if (ice.slots===3) return "Your last three slides become one flight. Watch the dots.";
   return "The bird copies each slide in order. Fly across water to make a bridge.";

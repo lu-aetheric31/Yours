@@ -1,4 +1,4 @@
-FLOE POST — Playtest 1.8.0
+FLOE POST — Playtest 1.9.0
 
 Choose the folder for your computer. Extract this entire ZIP first.
 
@@ -15,9 +15,21 @@ Run Floe Post.x86_64 in the Linux folder. Keep Floe Post.pck beside it.
 If needed, run chmod +x "Floe Post.x86_64" from that folder, then
 ./"Floe Post.x86_64"
 
+THE LAST WINTER POST
+Select Story Campaign on the title screen, press T or use controller X.
+Find out what happened to the missing postmaster in 12 deliveries.
+Read the letter, then start the delivery or choose a reply. Use arrows
+and Enter or the D-pad and A. Your replies change later letters.
+
+Click a numbered tab or use Q and E or the shoulder buttons to revisit
+chapters. To change a reply, start that delivery with the new answer.
+Pause and choose Story Book to return to your letters. Each chapter
+keeps its own moves and best score. The star opens your final letter.
+The other seven campaigns keep their own island and outfit progress.
+
 WORLD MAP
 Click World Map or use M or controller Y on the title screen, while
-paused or after a campaign delivery. Use arrows or the D-pad to pick
+paused or after a map delivery. Use arrows or the D-pad to pick
 an island. Enter or A travels there. Q or LB opens its route book.
 Click once to inspect an island and again to travel. Esc or B returns.
 

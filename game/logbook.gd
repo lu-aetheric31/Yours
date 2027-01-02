@@ -18,6 +18,10 @@ var drift_route=Wings.DRIFT_START
 var drift_path=""
 var night_route=Wings.NIGHT_START
 var night_path=""
+const Winter=preload("res://game/winter.gd")
+var winter_best=[]
+var winter_paths=[]
+var replies=[-1,-1,-1]
 var wing_best=[]
 var wing_route=0
 var wing_path=""
@@ -31,9 +35,18 @@ func _init(test=false, location="user://post.cfg"):
 	best.fill(0)
 	wing_best.resize(Wings.CHARTS.size())
 	wing_best.fill(0)
+	winter_best.resize(Winter.ROUTES.size())
+	winter_best.fill(0)
+	winter_paths.resize(Winter.ROUTES.size())
+	winter_paths.fill("")
 	if test: return
 	if data.load(filename)!=OK:
 		data.load(filename+".bak")
+	for i in winter_best.size():
+		winter_best[i]=clampi(int(data.get_value("winter",str(i),0)),0,99999)
+		winter_paths[i]=str(data.get_value("winter","path"+str(i),"")).left(4096)
+	for i in replies.size():
+		replies[i]=clampi(int(data.get_value("winter","reply"+str(i),-1)),-1,1)
 	for i in 40:
 		best[i]=clampi(int(data.get_value("best",str(i),0)),0,99999)
 	for i in wing_best.size():
@@ -119,8 +132,16 @@ func unlocked_coats():
 	var n=gold()+wing_gold()+wing_gold(Wings.NIGHT_START)+wing_gold(Wings.DRIFT_START)+wing_gold(Wings.COPY_START)+wing_gold(Wings.SWING_START)+wing_gold(Wings.POCKET_START)
 	return int(n>=3)+int(n>=10)+int(n>=20)+int(n>=40)
 
+func winter_page():
+	var i=winter_best.find(0)
+	return winter_best.size() if i<0 else i
+
 func save():
 	if read_only: return
+	for i in winter_best.size():
+		data.set_value("winter",str(i),winter_best[i])
+		data.set_value("winter","path"+str(i),winter_paths[i])
+	for i in replies.size(): data.set_value("winter","reply"+str(i),replies[i])
 	for i in wing_best.size(): data.set_value("wings",str(i),wing_best[i])
 	data.set_value("pocket","route",pocket_route)
 	data.set_value("pocket","moves",pocket_path)

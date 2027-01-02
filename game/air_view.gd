@@ -5,6 +5,8 @@ const Wings=preload("res://game/wings.gd")
 const Pocket=preload("res://game/pocket.gd")
 const Swing=preload("res://game/swing.gd")
 const Stamps=preload("res://game/stamps.gd")
+const Winter=preload("res://game/winter.gd")
+var episode=-1
 var aiming=false
 var wing_mode=false
 var page="menu"
@@ -49,6 +51,7 @@ func chart_pages():
 	return (Wings.last_chart(chart_start())-chart_start()+1)/8
 
 func chart_book():
+	if episode>=0: return "Story book"
 	if pocket_mode(): return "Pocket book"
 	if swing_mode(): return "Swing book"
 	return "Stamp book" if drift_mode() else "Flight book"
@@ -79,6 +82,7 @@ func flight_name():
 	return "Night shift" if night_shift() else "Paper wings"
 
 func local_number():
+	if episode>=0: return episode
 	return number-chart_start()
 
 func burst(pos,tint,count,strength=1.0):
@@ -177,6 +181,7 @@ func air_layer(t):
 		if ice.sea & bit:
 			if mask & bit:
 				paper_tile(p,s,ready and not (trip.mask & bit))
+				search_stamp(p.x-10,p.y+10)
 			elif active and previous & bit and step_time<.24 and not book.prefs[3]:
 				var u=step_time/.24
 				draw_set_transform(p+Vector2(sin(u*PI)*6,-u*20),u*.75,Vector2.ONE*(1.0-u))
@@ -300,7 +305,12 @@ func flight_plan():
 				total+=1
 				if state.y & bit: n+=1
 		lantern(Vector2(x+23,y+145),n==total,.76)
-		label("Lamps  %d/%d"%[n,total],x+44,y+141,DEEP)
+		if ice.bells:
+			label("%d/%d"%[n,total],x+40,y+141,DEEP)
+			var rung=bool(state.y & ice.bells.values()[0])
+			buoy(Vector2(x+83,y+145),rung)
+			label("1/1" if rung else "0/1",x+104,y+141,DEEP)
+		else: label("Lamps  %d/%d"%[n,total],x+44,y+141,DEEP)
 	elif ice.bells:
 		var n=0
 		for bit in ice.bells.values():
@@ -326,19 +336,25 @@ func flight_plan():
 	label(foot,x+70,y+199,PETROL,1,1)
 
 func wing_tip():
+	var lesson=number if episode<0 else -1
+	if episode>=0 and inputs.is_empty(): return Winter.SCENES[episode][3]
+	if episode==0 and inputs=="0": return "Press A to send the bird." if pad else "Press Space or click Send to unfold the bridge."
+	if episode==0 and inputs=="04": return "Skate right over your paper bridge to the red mailbox."
 	if ice.won(state): return "Delivered!"
 	if night_shift():
 		if sending(): return "A spark lights the first dark lantern it reaches."
-		if number==32:
+		if lesson==32:
 			if inputs=="": return "Slide right. Your bird will copy the trip from its green perch."
 			if inputs=="0": return "Send the bird. Gold dots show the spark moving between lanterns."
 			if state.y==ice.all_mail: return "Lantern lit! Skate right across the bridge to deliver the mail."
-		if number==34 and inputs=="04": return "One spark per bird. Skate right, then send again to light the last lamp."
+		if lesson==34 and inputs=="04": return "One spark per bird. Skate right, then send again to light the last lamp."
 		if ice.sea & (1<<state.x): return "Skate onto solid ice to fly again. Your lamps will stay lit."
 		if state.y==ice.all_mail: return "All lights on. Deliver the mail to the red mailbox."
+		if (state.y & ice.goals)==ice.goals and ice.bells and not (state.y & ice.bells.values()[0]):
+			return "Lanterns lit. Fly across the supper bell."
 		if (state.y & ice.goals)==ice.goals: return "Lanterns lit. Pick up the remaining letters."
-		if number==40: return "Purple mirrors green. Each can take a spark from the same lantern."
-		if number==37: return "The pinwheel turns the rest of the flight clockwise."
+		if lesson==40: return "Purple mirrors green. Each can take a spark from the same lantern."
+		if lesson==37: return "The pinwheel turns the rest of the flight clockwise."
 		if ice.reason(state)=="" and ice.flight(state.z,state.y).lights:
 			return "Gold dots carry a spark. A star marks the lantern about to light."
 		if state.y & ice.goals: return "Your new lights can supply sparks on the next flight."
@@ -346,12 +362,12 @@ func wing_tip():
 	if sending():
 		if ice.perches.size()==2: return "Two birds fold one bridge from your slides."
 		return "The bird folds a bridge from your slides."
-	if number==0:
+	if lesson==0:
 		if inputs=="": return "Slide right to collect the letter and record two tiles."
 		if inputs=="0": return "Press A to send the bird." if pad else "Press Space or click Send to unfold the bridge."
 		if ice.bridge(state.z): return "Skate right across the paper bridge to deliver the mail."
-	if number==1 and not ice.bridge(state.z): return "The bird starts at its green perch, wherever you skate."
-	if number==2 and not ice.bridge(state.z):
+	if lesson==1 and not ice.bridge(state.z): return "The bird starts at its green perch, wherever you skate."
+	if lesson==2 and not ice.bridge(state.z):
 		if inputs=="": return "Fill both slots. Try right, then up. The bird copies both."
 		if inputs=="0": return "Skate up to the green perch to record your second slide."
 		if inputs=="03": return "Send the bird. It will fly two tiles east, then two north."
@@ -360,9 +376,9 @@ func wing_tip():
 	if ice.reason(state)=="" and ice.bridge(state.z) & ~ice.flight(state.z,state.y).mask:
 		return "A new flight lifts the old bridge. Red crosses mark lost tiles."
 	if state.y==ice.all_mail and ice.bridge(state.z): return "Mail ready. Find a way to the red mailbox."
-	if number==8: return "Fly over the gold bell to ring it. Then deliver your letter."
-	if number==16: return "The pink pinwheel turns the rest of the flight clockwise."
-	if number==24: return "Two birds. The purple perch swaps left and right."
+	if lesson==8: return "Fly over the gold bell to ring it. Then deliver your letter."
+	if lesson==16: return "The pink pinwheel turns the rest of the flight clockwise."
+	if lesson==24: return "Two birds. The purple perch swaps left and right."
 	if ice.bridge(state.z): return "You can send again. Each new flight replaces the last bridge."
 	if ice.slots==3: return "Your last three slides become one flight. Watch the dots."
 	return "The bird copies each slide in order. Fly across water to make a bridge."
@@ -556,14 +572,15 @@ func wing_receipt():
 	elif drift_mode(): postage(Vector2(320,99),1.45,-.12)
 	else: glider(Vector2(320,103),2.4,clock if not book.prefs[3] else 0)
 	title_text("Gold stamp!" if perfect else "Delivered!",320,137,GOLD if perfect else SNOW,2,1)
-	label("Moves %d   /   Par %d   /   Best %d"%[inputs.length(),ice.par,book.wing_best[number]],320,166,PALE,1,1)
+	label("Moves %d   /   Par %d   /   Best %d"%[inputs.length(),ice.par,book.winter_best[episode] if episode>=0 else book.wing_best[number]],320,166,PALE,1,1)
 	var launches=inputs.count("4")+inputs.count("5")+inputs.count("6")+inputs.count("7")
 	var line="%d slides   /   %d flight%s"%[inputs.length()-launches,launches,"s" if launches!=1 else ""]
 	if pocket_mode(): line=line.replace("flight","swap")
 	elif swing_mode(): line=line.replace("flight","swing")
 	elif drift_mode(): line=line.replace("flight","strip")
 	label("New color in Settings!" if new_coat else line,320,184,SUN,1,1)
-	option(0,"Read reply" if number%8==7 else ("Next route" if pocket_mode() or swing_mode() or drift_mode() else "Next flight"),189,207,262,27)
+	var next="Open last letter" if episode==Winter.ROUTES.size()-1 else "Next chapter"
+	option(0,next if episode>=0 else "Read reply" if number%8==7 else ("Next route" if pocket_mode() or swing_mode() or drift_mode() else "Next flight"),189,207,262,27)
 	option(1,"Retry",189,246,123,26)
 	option(2,chart_book(),324,246,127,26)
 	option(3,"Watch replay",189,280,262,24)
@@ -592,3 +609,12 @@ func wing_letter():
 	label("- "+mail[5],487,222,PETROL,1,2,2)
 	var action="Journey complete" if number==Wings.last_chart(chart_start()) else "Next coast"
 	option(0,"Back to book" if page=="reread" else action,225,267,190,28)
+
+func search_stamp(x,y):
+	var mark=book.replies[1]
+	if episode<4 or mark<0: return
+	var pattern=Winter.MARKS[mark]
+	for j in pattern.size():
+		for k in pattern[j].length():
+			var ch=pattern[j][k]
+			if ch!=" ": rect(x+k-5,y+j-4,1,1,NIGHT if ch=="." else Color("dd8225") if mark else RASPBERRY)

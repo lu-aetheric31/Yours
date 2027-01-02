@@ -344,6 +344,55 @@ func test_world():
 		scores.fill(0)
 	g.go("menu",6)
 
+func test_winter():
+	var scores=g.book.wing_best.duplicate()
+	var trip=[g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path]
+	g.go("menu",6)
+	key(KEY_T)
+	key(KEY_E)
+	check(g.page=="winter" and g.episode==0,"Story opening and lock")
+	key(KEY_ENTER)
+	key(KEY_RIGHT)
+	settle()
+	key(KEY_ESCAPE)
+	g.choose(3)
+	key(KEY_ESCAPE)
+	pad(JOY_BUTTON_X)
+	pad(JOY_BUTTON_A)
+	check(g.inputs=="0" and g.episode==0,"Resume story")
+	key(KEY_R)
+	for i in g.Winter.ROUTES.size():
+		if i>0:
+			check(g.page=="winter" and g.episode==i,"Open story page "+str(i))
+			var slot=g.Winter.SCENES[i][4]
+			if slot>=0: pad(JOY_BUTTON_DPAD_RIGHT)
+			pad(JOY_BUTTON_A)
+			if slot>=0: check(g.book.replies[slot]==1,"Save reply")
+		check(g.ice.title==g.Winter.ROUTES[i][0],"Story route "+str(i))
+		play_route()
+		check(g.book.winter_best[i]==g.ice.par and not g.book.winter_paths[i],"Story record")
+		g.choose(3)
+		for frame in 700:
+			if g.page!="replay": break
+			g._process(.05)
+		check(g.page=="complete" and g.book.winter_page()==i+1,"Replay "+str(i))
+		g.choose(0)
+	check(g.episode==12 and g.page=="winter","Final letter")
+	for i in 8:
+		for j in 3: g.book.replies[j]=(i>>j)&1
+		for j in 6:
+			check(g.story_line("@"+str(j))==g.Winter.ANSWERS[j][(i>>(j%3))&1],"Personal letter")
+	pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(g.episode==11,"Read previous")
+	g.choose(51)
+	check(g.episode==1 and g.cursor==1,"Recall reply")
+	g.choose(0)
+	check(g.book.replies[0]==0 and g.book.winter_page()==12,"Change a reply")
+	g.escape()
+	g.choose(4)
+	check(g.episode==-1 and g.book.wing_best==scores and trip==[g.book.wing_route,g.book.wing_path,g.book.night_route,g.book.night_path],"Separate story records")
+	g.go("menu",6)
+
 func run():
 	g=load("res://game/main.tscn").instantiate()
 	root.add_child(g)
@@ -363,6 +412,7 @@ func run():
 	g.book.prefs[1]=0
 	g.configure()
 	test_world()
+	test_winter()
 	key(KEY_DOWN) # Night Shift
 	key(KEY_DOWN) # Stamp Drift
 	key(KEY_DOWN) # Carbon Copy
@@ -419,7 +469,7 @@ func run():
 	key(KEY_ESCAPE)
 	check(g.page=="menu","Back from settings")
 	test_wings()
-	print("Seven campaigns and daily played in ",moves," moves. Failures: ",failures)
+	print("Eight campaigns and daily played in ",moves," moves. Failures: ",failures)
 	g.sound.quiet()
 	await create_timer(.15).timeout
 	quit(1 if failures>0 else 0)

@@ -16,6 +16,10 @@ func _initialize():
 	var book = Book.new(false,file)
 	var valid=book.best[0]==3 and book.route==1 and book.path=="232"
 	valid=valid and book.wing_gold()==0 and book.wing_unlocked()==0 and book.wing_path==""
+	valid=valid and book.winter_page()==0 and book.replies==[-1,-1,-1]
+	book.winter_best[0]=3
+	book.winter_paths[1]="24"
+	book.replies[0]=1
 	book.wing_best[0]=3
 	book.wing_route=1
 	book.wing_path="04"
@@ -40,6 +44,7 @@ func _initialize():
 	book.path="2320"
 	book.save()
 	var restored = Book.new(false,file)
+	valid=valid and restored.winter_page()==1 and restored.winter_paths[1]=="24" and restored.replies==[1,-1,-1]
 	valid=valid and not book.failed and restored.best[0]==3 and restored.route==1 and restored.path=="2320"
 	valid=valid and restored.wing_gold()==1 and restored.wing_route==1 and restored.wing_path=="04"
 	valid=valid and restored.wing_gold(32)==1 and restored.night_route==33 and restored.night_path=="04"

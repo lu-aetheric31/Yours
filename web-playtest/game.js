@@ -29,7 +29,8 @@ function unlockAudio() { if (musicOn && music.paused) music.play().catch(()=>{})
 const profileKey="floe-post-web";
 let persistent=true;
 function loadProfile() {
-  const data={best:Array(40).fill(0),coat:0,route:0,moves:"",daily:{},
+  const data={winterBest:DATA.winter.map(()=>0),winterPaths:DATA.winter.map(()=>""),
+    replies:[-1,-1,-1],best:Array(40).fill(0),coat:0,route:0,moves:"",daily:{},
     wingBest:Array(32).fill(0),wingRoute:0,wingMoves:"",
     nightBest:Array(16).fill(0),nightRoute:0,nightMoves:"",
     driftBest:Array(16).fill(0),driftRoute:0,driftMoves:"",
@@ -47,6 +48,12 @@ function loadProfile() {
         data[route]=Number.isInteger(saved[route]) ? Math.max(0,Math.min(saved[route],max)) : 0;
         if (typeof saved[path]==="string") data[path]=saved[path].slice(0,4096);
       }
+      data.winterBest=data.winterBest.map((_,i)=>{
+        const n=saved.winterBest?.[i];
+        return Number.isSafeInteger(n) && n>0?Math.min(n,99999):0;
+      });
+      data.winterPaths=data.winterPaths.map((_,i)=>typeof saved.winterPaths?.[i]==="string"?saved.winterPaths[i].slice(0,4096):"");
+      data.replies=data.replies.map((_,i)=>[0,1].includes(saved.replies?.[i])?saved.replies[i]:-1);
       if (saved.daily && typeof saved.daily==="object") data.daily=saved.daily;
       data.coat=Math.min(4,Math.max(0,saved.coat|0));
     }
@@ -68,10 +75,11 @@ function outfits() { return 1+[3,10,20,40].filter(n=>gold()>=n).length }
 
 const AIM_ROLL=8;
 let aiming=false;
-let page="menu", cursor=0, hits=[], chapter=0, level=0, day="", daily=false;
+let episode=-1, page="menu", cursor=0, hits=[], chapter=0, level=0, day="", daily=false;
 let state, past=[], moves="", pending=-1, anim=null, replay=null, hint=-1;
 let message="", until=0, t=0, reduced=false, pad=false, from="menu", newOutfit=false;
 function go(screen,selection=0) {
+  if (screen==="menu") episode=-1;
   aiming=false; page=screen; pageTime=0; cursor=selection; hits=[]; pending=-1;
   canvas.style.cursor="default";
 }
@@ -79,11 +87,11 @@ function note(text) { message=text; until=performance.now()+4500 }
 function pocketMode() { return chapter>=13 }
 function swingMode() { return chapter>=10 && chapter<13 }
 function carbon() { return chapter===8 || chapter===9 }
-function chartBook() { return pocketMode()?"Pocket book":swingMode()?"Swing book":isDrift()?"Stamp book":"Flight book" }
+function chartBook() { return episode>=0?"Story book":pocketMode()?"Pocket book":swingMode()?"Swing book":isDrift()?"Stamp book":"Flight book" }
 function isDrift() { return chapter>=6 && chapter<10 }
 function isNight() { return chapter===4 || chapter===5 }
 function offset(idx) { return idx>=POCKET_START?POCKET_START:idx>=SWING_START?SWING_START:idx>=COPY_START?COPY_START:idx>=DRIFT_START?DRIFT_START:idx>=NIGHT_START?NIGHT_START:0 }
-function localLevel() { return level-offset(chapter*8) }
+function localLevel() { return episode>=0?episode:level-offset(chapter*8) }
 function flightTitle() { return pocketMode()?"Pocket coast":swingMode()?"Spool swing":carbon()?"Carbon copy":isDrift()?"Stamp drift":isNight()?"Night shift":"Paper wings" }
 function chartProfile(idx) {
   const prefix=idx>=POCKET_START?"pocket":idx>=SWING_START?"swing":idx>=COPY_START?"copy":idx>=DRIFT_START?"drift":idx>=NIGHT_START?"night":"wing";
@@ -96,7 +104,8 @@ function openWings(idx,resume=false) {
     go("brief");
   } else start(idx,resume,true);
 }
-function start(idx,resume=false,wings=false) {
+function start(idx,resume=false,wings=false,story=-1) {
+  episode=story;
   daily=idx===-1;
   let mirror=0;
   if (daily) {
@@ -107,12 +116,12 @@ function start(idx,resume=false,wings=false) {
     mirror=Math.floor(serial/60)%4;
     chapter=((serial%4)+4)%4;
   } else chapter=Math.floor(idx/(wings?8:10));
-  level=idx; ice=make(idx,mirror,wings);
+  level=idx; ice=make(idx,mirror,wings,DATA.winter[episode]);
   resetPose(); facingLeft=false; state=initial(); past=[]; moves=""; anim=null; replay=null;
   hint=-1; message=""; newOutfit=false;
-  const current=wings?chartProfile(idx).route:profile.route;
+  const current=episode>=0?episode:wings?chartProfile(idx).route:profile.route;
   if (resume && !daily && current===localLevel()) {
-    const saved=wings?chartProfile(idx).path:profile.moves;
+    const saved=episode>=0?profile.winterPaths[episode]:wings?chartProfile(idx).path:profile.moves;
     for (const ch of saved) {
       if (!(ice.drift?"01234567":wings?"01234":"0123").includes(ch)) break;
       const next=slide(state,+ch);
@@ -122,10 +131,11 @@ function start(idx,resume=false,wings=false) {
   }
   remember(); go("play");
 }
-function restart() { start(daily?-1:level,false,ice.wings) }
+function restart() { start(daily?-1:level,false,ice.wings,episode) }
 function remember() {
   if (daily || replay) return;
-  if (ice.pocket) { profile.pocketRoute=localLevel(); profile.pocketMoves=moves }
+  if (episode>=0) profile.winterPaths[episode]=moves;
+  else if (ice.pocket) { profile.pocketRoute=localLevel(); profile.pocketMoves=moves }
   else if (ice.swing) { profile.swingRoute=localLevel(); profile.swingMoves=moves }
   else if (carbon()) { profile.copyRoute=localLevel(); profile.copyMoves=moves }
   else if (ice.drift) { profile.driftRoute=localLevel(); profile.driftMoves=moves }
@@ -162,9 +172,12 @@ function push(d) {
   beep(swap?490:swing?260:trip ? 740 : 300+d*45, swing ? .23 : trip ? .18 : .12);
 }
 function finish() {
-  previousStage=daily?-1:islandRecord(regionId()).stage;
+  previousStage=daily || episode>=0?-1:islandRecord(regionId()).stage;
   const n=moves.length, before=outfits();
-  if (daily) profile.daily[day]=Math.min(profile.daily[day]||Infinity,n);
+  if (episode>=0) {
+    profile.winterBest[episode]=Math.min(profile.winterBest[episode]||Infinity,n);
+    profile.winterPaths[episode]="";
+  } else if (daily) profile.daily[day]=Math.min(profile.daily[day]||Infinity,n);
   else {
     const scores=ice.wings?chartProfile(level).scores:profile.best;
     scores[localLevel()]=Math.min(scores[localLevel()]||Infinity,n);
@@ -206,7 +219,7 @@ function arrive() {
   }
   if (won(state)) { finish(); return }
   if (solve(state)===null) note("No path left. Undo a move or restart.");
-  else if (atPost(state)) note(ice.swing && Object.keys(ice.seals).length?"Launch from every wax seal and pick up the mail.":ice.drift&&ice.pins?"Cover every brass post and collect the mail.":isNight()?"Light every lantern and collect the mail.":Object.keys(ice.bells).length?
+  else if (atPost(state)) note(ice.swing && Object.keys(ice.seals).length?"Launch from every wax seal and pick up the mail.":ice.drift&&ice.pins?"Cover every brass post and collect the mail.":isNight() && Object.keys(ice.bells).length?"Light the lamps, ring the bell and collect the mail.":isNight()?"Light every lantern and collect the mail.":Object.keys(ice.bells).length?
     "Ring all the bells and collect every letter.":"Collect every letter before delivering.");
   if (pending>=0) { const d=pending; pending=-1; if (d===AIM_ROLL) toggleRoll(); else push(d) }
 }

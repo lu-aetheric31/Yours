@@ -32,21 +32,21 @@ func _ready():
 # Also works in an exported build, where external test scripts are unavailable.
 func check_delivery():
 	await get_tree().create_timer(.35).timeout
-	for mode in [6,7,8,9,10,11]:
+	for mode in [6,7,8,9,10,11,13]:
 		choose(mode)
 		choose(0)
 		for dir in ([0,4,0,3] if mode==11 else [0,4,0]):
 			direction(dir)
 			while not trail.is_empty(): await get_tree().process_frame
 		while win_timer>0: await get_tree().process_frame
-		if page!="complete" or book.wing_gold(chart_start())!=1:
+		if page!="complete" or (book.winter_page() if mode==13 else book.wing_gold(chart_start()))!=1:
 			push_error("Delivery check failed")
 			get_tree().quit(1)
 			return
 		await get_tree().create_timer(.3).timeout
 		choose(2)
 		escape()
-	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing and Pocket Coast")
+	print("Floe Post delivery check passed for Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing, Pocket Coast and The Last Winter Post")
 	choose(5)
 
 func configure():
@@ -60,6 +60,7 @@ func configure():
 func go(screen,selection=0):
 	aiming=false
 	page=screen
+	if screen=="menu": episode=-1
 	cursor=selection
 	hits.clear()
 	buffer=-1
@@ -81,12 +82,33 @@ func open_wings(idx:int, resume=false):
 		go("brief")
 	else: level(idx,resume,true)
 
-func level(idx:int, resume=false, wings=false):
+func open_story(which):
+	episode=clampi(which,0,book.winter_page())
+	chapter=Winter.SCENES[episode][0]
+	var reply=Winter.SCENES[episode][4]
+	go("winter",maxi(0,book.replies[reply]) if reply>=0 else 0)
+
+func choose_story(id):
+	if id==2: go("menu",13)
+	elif id==3: open_story(episode-1)
+	elif id==4: open_story(episode+1)
+	elif id>=50: open_story(id-50)
+	elif episode==Winter.ROUTES.size(): go("menu",13)
+	else:
+		var reply=Winter.SCENES[episode][4]
+		if reply>=0:
+			book.replies[reply]=id
+			save()
+		level(chapter*8,true,true,episode)
+
+func level(idx:int, resume=false, wings=false, story=-1):
+	episode=story
 	wing_mode=wings
 	daily=idx<0
 	if wings:
 		chapter=idx/8
-		if pocket_mode(): ice=Pocket.new(idx)
+		if episode>=0: ice=Wings.new(idx,true,true,true,Winter.ROUTES[episode])
+		elif pocket_mode(): ice=Pocket.new(idx)
 		elif swing_mode(): ice=Swing.new(idx)
 		elif drift_mode(): ice=Stamps.new(idx)
 		else: ice=Wings.new(idx)
@@ -100,7 +122,7 @@ func level(idx:int, resume=false, wings=false):
 		chapter=idx/10
 		ice=Ice.new(idx)
 	number=idx
-	old_best=book.wing_best[idx] if wings else (int(book.daily.get(day,0)) if daily else book.best[idx])
+	old_best=book.winter_best[episode] if episode>=0 else book.wing_best[idx] if wings else (int(book.daily.get(day,0)) if daily else book.best[idx])
 	new_coat=false
 	state=ice.start
 	inputs=""
@@ -116,8 +138,8 @@ func level(idx:int, resume=false, wings=false):
 	hint=-1
 	bump=0
 	var route=book.chart_route(chart_start()) if wings else book.route
-	if resume and not daily and route==idx:
-		var saved=book.chart_path(chart_start()) if wings else book.path
+	if resume and not daily and (episode>=0 or route==idx):
+		var saved=book.winter_paths[episode] if episode>=0 else book.chart_path(chart_start()) if wings else book.path
 		for ch in saved:
 			if ch not in ("01234567" if drift_mode() else ("01234" if wings else "0123")): break
 			var next=ice.slide(state,int(ch))
@@ -130,7 +152,8 @@ func level(idx:int, resume=false, wings=false):
 
 func remember():
 	if daily: return
-	if wing_mode:
+	if episode>=0: book.winter_paths[episode]=inputs
+	elif wing_mode:
 		book.record_chart(number,inputs)
 	else:
 		book.route=number
@@ -257,11 +280,14 @@ func suggest():
 		sound.play("tick")
 
 func finish():
-	previous_stage=-1 if daily else World.info(book,region_id()).stage
+	previous_stage=-1 if daily or episode>=0 else World.info(book,region_id()).stage
 	var before=book.unlocked_coats()
 	var steps=inputs.length()
 	var best=mini(steps,old_best) if old_best>0 else steps
-	if wing_mode:
+	if episode>=0:
+		book.winter_best[episode]=best
+		book.winter_paths[episode]=""
+	elif wing_mode:
 		book.wing_best[number]=best
 		var last=Wings.last_chart(chart_start())
 		var next=book.wing_unlocked(chart_start()) if not book.wing_best[last] else mini(last,number+1)
@@ -412,6 +438,7 @@ func arrive():
 		elif wing_mode and state.x==ice.post:
 			if swing_mode(): note("Launch from every wax seal and pick up the mail." if ice.seals else "Pick up the letters first.")
 			elif drift_mode(): note("Cover every brass post and collect the mail." if ice.pins else "Pick up the letters first.")
+			elif night_shift() and ice.bells: note("Light the lamps, ring the bell and collect the mail.")
 			elif night_shift(): note("Light every lantern and collect the mail.")
 			else: note("Ring every bell and collect the mail." if ice.bells else "Collect the mail before delivering.")
 		elif state.x==ice.post: note("Pick up every letter before delivering.")
@@ -425,6 +452,7 @@ func arrive():
 			else: push(d)
 
 func open_world():
+	if episode>=0: return
 	if page not in ["menu","pause","complete"]: return
 	map_return=page
 	map_cursor=cursor if cursor<40 else 0
@@ -464,6 +492,7 @@ func choose(id):
 		open_world()
 		return
 	match page:
+		"winter": choose_story(id)
 		"world": choose_island(id)
 		"menu":
 			match id:
@@ -484,6 +513,7 @@ func choose(id):
 				10: open_wings(book.swing_route,true)
 				11: open_wings(book.pocket_route,true)
 				12: open_world()
+				13: open_story(book.winter_page())
 		"brief":
 			if id==1: go("flights",number%8)
 			else: level(number,false,true)
@@ -508,7 +538,7 @@ func choose(id):
 		"play":
 			match id:
 				0: backstep()
-				1: level(-1 if daily else number,false,wing_mode)
+				1: level(-1 if daily else number,false,wing_mode,episode)
 				2: suggest()
 				3: go("pause")
 				4: escape()
@@ -531,25 +561,29 @@ func choose(id):
 		"pause":
 			match id:
 				0: go("play")
-				1: level(-1 if daily else number,false,wing_mode)
+				1: level(-1 if daily else number,false,wing_mode,episode)
 				2:
 					return_to="pause"
 					go("settings")
 				3:
-					if wing_mode:
+					if episode>=0: open_story(episode)
+					elif wing_mode:
 						chapter=number/8
 						go("flights",number%8)
 					else:
 						chapter=book.route/10
 						go("map",book.route%10)
-				4: go("menu",chart_menu() if wing_mode else 0)
+				4: go("menu",13 if episode>=0 else chart_menu() if wing_mode else 0)
 				5: if wing_mode: go("how")
 		"guide":
 			if id==0: go("credits")
 			else: go("menu",4)
 		"credits": go("guide")
 		"complete":
-			if id==1: level(-1 if daily else number,false,wing_mode)
+			if id==1: level(-1 if daily else number,false,wing_mode,episode)
+			elif episode>=0:
+				if id==3: watch()
+				else: open_story(episode+1 if id==0 else episode)
 			elif wing_mode:
 				if id==2: go("flights",number%8)
 				elif id==3: watch()
@@ -575,6 +609,7 @@ func adjust(id,d):
 
 func escape():
 	match page:
+		"winter": choose(2)
 		"world": choose(23)
 		"menu": cursor=5
 		"play":
@@ -597,7 +632,10 @@ func direction(d):
 		push(d+4 if aiming or buffer==AIM_ROLL else d)
 	else:
 		var diff=1 if d<=1 else -1
-		if page=="world":
+		if page=="winter":
+			if Winter.SCENES[episode][4]>=0: cursor=1 if cursor==0 else 0
+			else: open_story(episode+diff)
+		elif page=="world":
 			island=World.neighbor(island,d)
 			cursor=island
 			history_step=0
@@ -606,8 +644,9 @@ func direction(d):
 			var order=MENU_ORDER
 			var j=order.find(cursor)
 			var split=order.size()-4
-			if cursor==12: cursor=1 if diff>0 else 2
-			elif cursor==2 and d==1: cursor=12
+			if cursor==13: cursor=12 if d==0 else (1 if diff>0 else 2)
+			elif cursor==12: cursor=13 if d==2 else (1 if diff>0 else 2)
+			elif cursor==2 and d==1: cursor=13
 			elif cursor in [1,3] and d==3: cursor=12
 			elif j>=split and d%2==0: cursor=order[j^1]
 			elif j>=split and d%2: cursor=order[clampi(j+diff*2,split-1,order.size())%order.size()]
@@ -652,7 +691,7 @@ func _input(e):
 		for id in hits:
 			if hits[id].has_point(e.position): target=id
 		if e is InputEventMouseMotion:
-			if target>=0 and target!=cursor and page not in ["play","world"] and target!=40 and not (page=="map" and target in [11,12]) and not (page=="flights" and target in [9,10]):
+			if target>=0 and target!=cursor and page not in ["play","world"] and target!=40 and not (page=="winter" and target>=2) and not (page=="map" and target in [11,12]) and not (page=="flights" and target in [9,10]):
 				cursor=target
 				sound.play("tick",.85)
 			Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if target>=0 else Input.CURSOR_ARROW)
@@ -691,6 +730,12 @@ func _input(e):
 			JOY_BUTTON_Y:KEY_H,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_BACK:KEY_R,
 			JOY_BUTTON_LEFT_SHOULDER:KEY_Q,JOY_BUTTON_RIGHT_SHOULDER:KEY_E}.get(e.button_index,0)
 	else: key=e.keycode
+	if page=="menu" and (key==KEY_T or (pad and key==KEY_Z)):
+		choose(13)
+		return
+	if page=="winter":
+		if key==KEY_Q: choose(3); return
+		if key==KEY_E: choose(4); return
 	if page=="world":
 		match key:
 			KEY_M,KEY_ESCAPE: escape(); return

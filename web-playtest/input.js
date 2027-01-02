@@ -34,8 +34,10 @@ function choose(id) {
   if (page!=="play") beep();
   if (id===40 && (page==="pause" || page==="complete")) { openWorld(); return }
   switch (page) {
+    case "winter": chooseStory(id); break;
     case "world": chooseIsland(id); break;
     case "menu":
+      if (id===15) {openStory(winterPage()); return}
       if (id===14) {openWorld(); return}
       if (id===0) openWings(profile.wingRoute,true);
       else if (id===1) start(profile.route,true);
@@ -67,12 +69,14 @@ function choose(id) {
       if (id===0) go("play");
       else if (id===1) restart();
       else if (id===2) { from="pause"; go("settings") }
+      else if (id===3 && episode>=0) openStory(episode);
       else if (id===3) openBook(ice.wings,daily?profile.route:level);
-      else if (id===4) go("menu",pocketMode()?10:swingMode()?9:carbon()?8:isDrift()?7:isNight()?6:ice.wings?0:daily?3:1);
+      else if (id===4) go("menu",episode>=0?15:pocketMode()?10:swingMode()?9:carbon()?8:isDrift()?7:isNight()?6:ice.wings?0:daily?3:1);
       else if (id===5) go("how");
       break;
     case "complete":
       if (id===1) restart();
+      else if (episode>=0) id===3?watch():openStory(episode+(id===0?1:0));
       else if (daily) go("menu",3);
       else if (id===2) openBook(ice.wings,level);
       else if (id===3 && ice.wings) watch();
@@ -98,6 +102,7 @@ function choose(id) {
 }
 function escape() {
   switch (page) {
+    case "winter": choose(2); break;
     case "world": chooseIsland(23); break;
     case "play": if (aiming || pending===AIM_ROLL) toggleRoll(); else go("pause"); break;
     case "pause": go("play"); break;
@@ -112,6 +117,11 @@ function escape() {
 function navigate(d) {
   if (page==="play") { push(aiming || pending===AIM_ROLL?4+d:d); return }
   const step=d<=1?1:-1;
+  if (page==="winter") {
+    if (DATA.scenes[episode][4]>=0) cursor=cursor===0?1:0;
+    else openStory(episode+step);
+    beep(500,.04); return;
+  }
   if (page==="world") { moveIsland(d); beep(500,.04); return }
   if (page==="map" || page==="flights") {
     const cols=page==="flights"?4:5;
@@ -127,8 +137,9 @@ function navigate(d) {
   } else {
     if (page==="menu") {
       const j=menuOrder.indexOf(cursor);
-      if (cursor===14) cursor=step>0?2:3;
-      else if (cursor===3 && d===1) cursor=14;
+      if (cursor===15) cursor=d===0?14:step>0?2:3;
+      else if (cursor===14) cursor=d===2?15:step>0?2:3;
+      else if (cursor===3 && d===1) cursor=15;
       else if ((cursor===2 || cursor===4) && d===3) cursor=14;
       else if ((cursor===2 || cursor===4) && d%2===0) cursor=cursor===2?4:2;
       else if (cursor===2 || cursor===4) cursor=d===1?5:3;
@@ -146,6 +157,8 @@ const arrows=["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"];
 function key(k,controller=false) {
   pad=controller;
   unlockAudio();
+  if (page==="menu" && (k==="t" || (controller && k==="z"))) {choose(15); return}
+  if (page==="winter" && (k==="q" || k==="e")) {choose(k==="q"?3:4); return}
   if (page==="world") {
     if (k==="m" || k==="Escape") { choose(23); return }
     if (k==="q") {choose(21); return}
@@ -189,7 +202,7 @@ canvas.addEventListener("pointermove",e=>{
   if (e.pointerType==="touch") return;
   const {hit}=pointer(e);
   canvas.style.cursor=hit?"pointer":"default";
-  if (hit && page!=="play" && page!=="world" && hit.id!==40 && hit.id!==11 && hit.id!==12) cursor=hit.id;
+  if (hit && (page!=="winter" || hit.id<2) && page!=="play" && page!=="world" && hit.id!==40 && hit.id!==11 && hit.id!==12) cursor=hit.id;
 });
 canvas.addEventListener("pointerdown",e=>{
   pad=false; unlockAudio();

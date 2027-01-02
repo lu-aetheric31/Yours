@@ -4,11 +4,21 @@
 
 **Skate a flight path. Send a paper bird. Cross the bridge it folds for you.**
 
-Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 168 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
+Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 180 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
+
+## The Last Winter Post
+
+The roof of the post office went out with the tide. The spare key is in a fish tin. Now the mail has started moving again, and somebody out in the fog is answering the bells.
+
+Open **Story Campaign** from the title screen with **T** or controller **X**. Follow Nell, Kit, Bo, Pip and Alba across 12 new deliveries. Learn to fly paper birds, ring bells and pass sparks between lanterns. Choose three replies along the way. Watch for your stamp on the bridges and look for a letter addressed to you.
+
+![Bo finds a clue in the laundry](docs/store/story.png)
+
+Use the numbered tabs, Q and E or the shoulder buttons to reread unlocked chapters. Choose a different reply and start that chapter to change later letters. Pause and select **Story Book** to return. The star tab holds the final letter. Each chapter saves its moves and best score separately. The 168 routes on the world map still determine island restoration and outfit unlocks.
 
 ## World map
 
-Open **World Map** on the title screen, pause screen or a campaign receipt. Press **M** on the keyboard or **Y** on a controller. Select one of the 20 islands with the arrows or D-pad. Click an island to inspect it and click again to sail. Enter or A continues its next delivery. Q or LB opens the route book. Esc or B takes you back.
+Open **World Map** on the title screen, a map route pause screen or a map route receipt. Press **M** on the keyboard or **Y** on a controller. Select one of the 20 islands with the arrows or D-pad. Click an island to inspect it and click again to sail. Enter or A continues its next delivery. Q or LB opens the route book. Esc or B takes you back.
 
 ![The islands after 137 deliveries, with the restored glasshouse on Orchid Sound](docs/store/world-map.png)
 
@@ -101,7 +111,7 @@ Fly through a glowing lantern to pick up a spark. Each bird carries one spark at
 
 ## Coast Route and Daily Post
 
-The original 40 routes, four coasts and their postcards remain playable. Daily Post picks from 60 extra boards in four orientations. All seven campaigns save separately and contribute gold stamps toward the same outfits.
+The original 40 routes, four coasts and their postcards remain playable. Daily Post picks from 60 extra boards in four orientations. All seven map campaigns save separately and contribute gold stamps toward the same outfits.
 
 After finishing a region, open its book to reread your mail. The title screen shows deliveries completed in each campaign and gold stamps earned in the selected one.
 
@@ -142,10 +152,12 @@ The packaging script works in a temporary copy and creates separate folders and 
 - `game/main.gd` handles input, animation, replays and menus. `game/logbook.gd` stores best scores and the moves in each active campaign in `user://post.cfg`. Older profiles keep their progress and receive an empty scorecard for each new campaign.
 - `game/ink.gd`, `game/coast.gd`, `game/folds.gd`, `game/air_view.gd` and `game/view.gd` draw the game.
 - `tools/chart_routes.py` builds the original route book. The shipped boards are fixed in `game/routes.gd` and `game/airmail.gd`. Changing their order affects existing saves.
-- `tools/check.sh` verifies par on 408 layouts, checks a temporary profile, plays all seven campaigns and a daily route, and watches all 128 flight, stamp, swing and pocket replays. It checks that every Stamp Drift puzzle requires unrolling. It also tests which routes need mid-water placement and verifies that disabling any pair of ink pads makes par impossible on that chart. It checks that all 24 Spool Swing routes require swinging at par, the last 21 require moving the spool and the last 16 require reversing it.
+- `tools/check.sh` verifies par on 420 layouts, checks a temporary profile, plays all eight campaigns and a daily route, and watches all 140 flight, stamp, swing, pocket and story replays. It checks that every Stamp Drift puzzle requires unrolling. It also tests which routes need mid-water placement and verifies that disabling any pair of ink pads makes par impossible on that chart. It checks that all 24 Spool Swing routes require swinging at par, the last 21 require moving the spool and the last 16 require reversing it.
 - `tests/pocket.gd` checks every possible action along each shortest route. Disabling swaps prevents par on all 24 routes. Keeping the mailbox fixed prevents par on the last 14. The final eight also require the mirror rule.
-- Launch an exported game with `-- --test --check-delivery` to play the first Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing and Pocket Coast puzzles with a disposable profile and exit.
+- Launch an exported game with `-- --test --check-delivery` to play the first Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing, Pocket Coast and story puzzles with a disposable profile and exit.
 - `tools/capsules.gd`, `tests/capture.gd`, `tests/flight_capture.gd`, `tests/stamp_capture.gd`, `tests/copy_capture.gd`, `tests/swing_capture.gd` and `tests/pocket_capture.gd` generate the [store art and screenshots](docs/store). Use a graphical session and pass `-- --test` to the capture scripts. See the [Steam release notes](docs/Steam.md).
+
+The story script and boards live in `game/winter.gd`. Run `"$GODOT" --headless --script tools/winter_sheet.gd` after changing portraits in `game/portraits.gd`. Then run `python3 tools/build_web.py` to bundle the updated art, story and puzzle data. The capture script `tests/winter_capture.gd` uses a temporary profile with `-- --test`.
 
 The map reads the same campaign scores used by the route books. `game/world.gd` defines the islands, milestones and notes. `game/islands.gd` draws the four stages of each island. Run `"$GODOT" --headless --script tools/world_sheet.gd` after editing island artwork. The offline playtest build reads the map data from Godot and bundles the resulting sheet. The graphical test `tests/world_capture.gd` with `-- --test` generates the map screenshot from temporary sample progress.
 
