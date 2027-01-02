@@ -107,6 +107,9 @@ func level(idx:int, resume=false, wings=false):
 	past.clear()
 	trail.clear()
 	particles.clear()
+	letters_in_flight.clear()
+	resting=0
+	landing_time=0
 	notice=""
 	win_timer=0
 	facing=false
@@ -225,6 +228,9 @@ func backstep():
 	inputs=inputs.left(inputs.length()-1)
 	trail.clear()
 	particles.clear()
+	letters_in_flight.clear()
+	resting=0
+	landing_time=0
 	notice=""
 	buffer=-1
 	hint=-1
@@ -282,6 +288,9 @@ func watch():
 	state=ice.start
 	facing=false
 	particles.clear()
+	letters_in_flight.clear()
+	resting=0
+	landing_time=0
 	go("replay")
 
 func end_replay():
@@ -289,6 +298,9 @@ func end_replay():
 	state=replay_final
 	trail.clear()
 	particles.clear()
+	letters_in_flight.clear()
+	resting=0
+	landing_time=0
 	go("complete")
 
 func advance_replay(delta):
@@ -304,6 +316,13 @@ func _process(delta):
 	delta=minf(delta,.08)
 	clock+=delta
 	page_age+=delta
+	greeting=maxf(0,greeting-delta)
+	if page in ["play","replay"]:
+		resting=resting+delta if not trail else 0.0
+		landing_time=maxf(0,landing_time-delta)
+		for j in range(letters_in_flight.size()-1,-1,-1):
+			letters_in_flight[j][1]+=delta
+			if letters_in_flight[j][1]>=.42: letters_in_flight.remove_at(j)
 	if save_delay>0:
 		save_delay-=delta
 		if save_delay<=0: save()
@@ -328,6 +347,11 @@ func _process(delta):
 func arrive():
 	var old=state
 	state=trail.pop_front()
+	if not book.prefs[3] and state.y!=old.y:
+		for bit in ice.letters.values():
+			if state.y & bit and not old.y & bit:
+				letters_in_flight.append([center(state.x),0.0])
+	if trail.is_empty(): landing_time=.14
 	if pocket_mode() and heading==4:
 		burst(center(state.x),FOAM,9)
 		sound.play("pickup" if old.y!=state.y else "land")
@@ -590,7 +614,10 @@ func _input(e):
 				if page=="play": backstep()
 				else: escape()
 			elif e.button_index==MOUSE_BUTTON_LEFT:
-				if target>=0:
+				if page=="menu" and Rect2(380,146,104,148).has_point(e.position):
+					greeting=1.1
+					sound.play("pickup",1.25)
+				elif target>=0:
 					if page=="settings" and target<5 and e.position.x<320: adjust(target,-1)
 					else: choose(target)
 				elif page=="play" and e.position.y>41 and e.position.y<304 and (not wing_mode or e.position.x<478) and trail.is_empty():

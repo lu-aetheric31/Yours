@@ -57,6 +57,9 @@ func test_wings():
 	settle()
 	key(KEY_H)
 	check(g.hint==4,"Flight hint")
+	check(g.letters_in_flight.size()==1 and g.landing_time>0,"Mail pickup")
+	for frame in 10: g._process(.05)
+	check(not g.letters_in_flight and g.landing_time==0,"Pickup settled")
 	var before=g.state
 	pad(JOY_BUTTON_A)
 	g._process(.045)
@@ -300,6 +303,16 @@ func run():
 	g=load("res://game/main.tscn").instantiate()
 	root.add_child(g)
 	g.set_process(false)
+	var hello=InputEventMouseButton.new()
+	hello.pressed=true
+	hello.button_index=MOUSE_BUTTON_LEFT
+	hello.position=Vector2(431,230)
+	g._input(hello)
+	check(g.greeting>0 and g.page=="menu","Greeting")
+	for coat in 5:
+		g.dress(coat)
+		check(g.sprites.poses.size()==10,"Missing pose")
+	g.dress(0)
 	check(g.book.read_only,"Wrong profile")
 	g.book.prefs[0]=0
 	g.book.prefs[1]=0

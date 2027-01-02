@@ -1,4 +1,9 @@
-FLOE POST   /   1.6.0
+FLOE POST   /   1.7.0
+
+MEET YOUR COURIER
+Click the penguin on the title screen to say hello. Take a break
+during a delivery and watch what happens. Turn on reduced motion in
+Settings for a quieter board. All puzzles have unlimited time.
 
 POCKET COAST
 Choose Pocket Coast, then Start Route. On Hand Luggage, skate right,

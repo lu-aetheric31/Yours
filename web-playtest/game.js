@@ -72,7 +72,7 @@ let page="menu", cursor=0, hits=[], chapter=0, level=0, day="", daily=false;
 let state, past=[], moves="", pending=-1, anim=null, replay=null, hint=-1;
 let message="", until=0, t=0, reduced=false, pad=false, from="menu", newOutfit=false;
 function go(screen,selection=0) {
-  aiming=false; page=screen; cursor=selection; hits=[]; pending=-1;
+  aiming=false; page=screen; pageTime=0; cursor=selection; hits=[]; pending=-1;
   canvas.style.cursor="default";
 }
 function note(text) { message=text; until=performance.now()+4500 }
@@ -108,7 +108,7 @@ function start(idx,resume=false,wings=false) {
     chapter=((serial%4)+4)%4;
   } else chapter=Math.floor(idx/(wings?8:10));
   level=idx; ice=make(idx,mirror,wings);
-  state=initial(); past=[]; moves=""; anim=null; replay=null;
+  resetPose(); facingLeft=false; state=initial(); past=[]; moves=""; anim=null; replay=null;
   hint=-1; message=""; newOutfit=false;
   const current=wings?chartProfile(idx).route:profile.route;
   if (resume && !daily && current===localLevel()) {
@@ -152,6 +152,7 @@ function push(d) {
     else if (d===SEND && ice.wings) note(ice.pocket?pocketReason(state):ice.swing?swingReason(state):reason(state));
     beep(130); return;
   }
+  if (d===0 || d===2) facingLeft=d===2;
   if (!replay) past.push(state);
   aiming=false; moves+=d; hint=-1; message=""; remember();
   const swing=ice.swing && d===SEND;
@@ -181,6 +182,12 @@ function finish() {
 function arrive() {
   const before=state;
   state=anim.trace[anim.at++];
+  if (!reduced && before[1]!==state[1]) {
+    for (const bit of Object.values(ice.letters)) if ((state[1]&bit) && !(before[1]&bit)) {
+      const [x,y]=center(state[0]); pickups.push({x,y,age:0});
+    }
+  }
+  if (anim.at===anim.trace.length) brakeTime=.14;
   if (ice.drift && state[2]!==before[2]) {
     const change=state[2]^before[2];
     if (anim.printing && (change&(change-1n))) beep(860,.17);
@@ -205,7 +212,7 @@ function arrive() {
 function undo() {
   if (aiming) { toggleRoll(); return }
   if (!past.length) { beep(130); return }
-  state=past.pop(); moves=moves.slice(0,-1); anim=null; pending=-1;
+  resetPose(); state=past.pop(); moves=moves.slice(0,-1); anim=null; pending=-1;
   hint=-1; message=""; remember(); beep(440);
 }
 function suggest() {
@@ -226,7 +233,7 @@ function suggest() {
 }
 function watch() {
   replay={moves,state,wait:550};
-  state=initial(); moves=""; message=""; hint=-1;
+  resetPose(); facingLeft=false; state=initial(); moves=""; message=""; hint=-1;
   go("replay");
 }
 function endReplay() {
@@ -234,6 +241,13 @@ function endReplay() {
   go("complete");
 }
 function advance(ms) {
+  pageTime+=ms*.001;
+  greeting=Math.max(0,greeting-ms*.001);
+  if (page==="play" || page==="replay") {
+    brakeTime=Math.max(0,brakeTime-ms*.001);
+    idleTime=anim?0:idleTime+ms*.001;
+    if (pickups.length) pickups=pickups.filter(p=>(p.age+=ms*.001)<.42);
+  }
   if (page!=="play" && page!=="replay") return;
   if (anim) {
     anim.elapsed+=ms;

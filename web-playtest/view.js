@@ -61,7 +61,7 @@ function drawBoard(){
    x+=(a-x)*f; y+=(b-y)*f;
  } else if (!reduced && !anim?.swing) y+=Math.round(Math.sin(t*3)*.75);
  slab(x-12,y+9,24,5,"#539fc5");
- pic("bird"+profile.coat,x-11,y-22);
+ skate(x,y);
  if (!anim && !aiming && hint>=0 && hint<4) arrow(x+dirs[hint]*24,y+dys[hint]*24,hint);
  else if (!anim && ice.wings && localLevel()===0 && !replay && (moves===""||moves==="04"))
    arrow(x+20+Math.sin(t*5)*2,y,0);
@@ -107,10 +107,11 @@ function drawHUD() {
 const menuNames=["Paper wings","Coast route","Coast book","Daily post","Settings","Field guide","Night shift","Stamp drift","Carbon copy","Spool swing","Pocket coast"];
 const menuOrder=[0,6,7,8,9,10,1,3,2,4,5];
 function menu() {
+  harbor();
   sprite(102,62,204,124,160,86);
   star(54,49,4,C.snow); star(260,131,4,C.sun); star(271,117,2,C.snow);
   pic("box",499,178,4);
-  pic("bird"+profile.coat,385,153+Math.round(Math.sin(t*2.65)*4),4);
+  titleCourier();
   for (let i=0;i<16;i++) {
     const u=i/16;
     rect(263+109*u,122-31*u+12*Math.sin(5*u+t*.7),3,2,C.sun);
@@ -303,7 +304,7 @@ function draw() {
     case "brief": briefing(); break;
     case "flights": case "map": bookView(); break;
     case "reread": case "letter": case "airletter": case "postcard": reply(); break;
-    case "complete": receipt(); break;
+    case "complete": receipt(); celebrate(); break;
     case "guide": case "how": guide(); break;
     case "pause": {
       panel(191,48,258,264);

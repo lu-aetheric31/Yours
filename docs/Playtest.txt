@@ -1,4 +1,4 @@
-FLOE POST — Pocket Coast Playtest 1.6.0
+FLOE POST — Playtest 1.7.0
 
 Choose the folder for your computer. Extract this entire ZIP first.
 
@@ -16,6 +16,10 @@ If needed, run chmod +x "Floe Post.x86_64" from that folder, then
 ./"Floe Post.x86_64"
 
 HOW TO PLAY
+Click the penguin on the title screen to say hello. Watch for a wave,
+a little reading break and a celebration at the end of each delivery.
+Use Settings to reduce motion.
+
 Choose Pocket Coast, then Start Route. On Hand Luggage, skate right,
 press Space or controller A to swap, then skate right and up. You can
 also click Swap or click the strip at the bottom of the board.
@@ -73,7 +77,7 @@ Mouse clicks and controller left stick also work.
 PLAYTEST FEEDBACK
 Please tell the organizer which platform you used, whether the game
 launched and saved, where you got stuck, and anything confusing.
-Could you tell what would land under your skates before a swap?
+Did the animations make it easy to follow your moves and pickups?
 Include the route number and steps to reproduce any bugs.
 
 Windows and Linux builds have had their game data checked on macOS.

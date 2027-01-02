@@ -181,6 +181,9 @@ canvas.addEventListener("pointerdown",e=>{
   if (e.button===2) { if (page==="play") undo(); else escape(); return }
   if (e.button!==0) return;
   const {x,y,hit}=pointer(e);
+  if (page==="menu" && x>=380 && x<484 && y>=146 && y<294) {
+    greeting=1.1; beep(920,.15); return;
+  }
   if (hit) {
     if (hit.id<11) cursor=hit.id;
     choose(hit.id);

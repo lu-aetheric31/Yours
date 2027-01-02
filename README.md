@@ -6,6 +6,10 @@
 
 Floe Post is an offline puzzle game for one player, built in Godot 4.8. It has 168 campaign puzzles and a daily delivery. Take as long as you like. Collect every letter and reach the red mailbox in the fewest moves to earn a gold stamp.
 
+## Meet the courier
+
+Click the penguin on the title screen to say hello. Wait a moment and the courier will take out a letter to read. On the ice, watch for the skating stride, a quick stop and the envelopes flying into your mail counter. Reduced motion in Settings keeps these effects still. The animations never add a wait between moves.
+
 ## Pocket Coast
 
 How do you deliver a letter to a mailbox on a different island? Pack up the entire row with the mailbox on it. Skate back across the bay, open your bag and put the mailbox at your feet.
@@ -134,6 +138,8 @@ The packaging script works in a temporary copy and creates separate folders and 
 - `tests/pocket.gd` checks every possible action along each shortest route. Disabling swaps prevents par on all 24 routes. Keeping the mailbox fixed prevents par on the last 14. The final eight also require the mirror rule.
 - Launch an exported game with `-- --test --check-delivery` to play the first Paper Wings, Night Shift, Stamp Drift, Carbon Copy, Spool Swing and Pocket Coast puzzles with a disposable profile and exit.
 - `tools/capsules.gd`, `tests/capture.gd`, `tests/flight_capture.gd`, `tests/stamp_capture.gd`, `tests/copy_capture.gd`, `tests/swing_capture.gd` and `tests/pocket_capture.gd` generate the [store art and screenshots](docs/store). Use a graphical session and pass `-- --test` to the capture scripts. See the [Steam release notes](docs/Steam.md).
+
+The courier uses ten pixel poses in each of the five outfits. After changing the artwork, run `"$GODOT" --headless --script tools/courier_sheet.gd` to update the browser sprites. Run `"$GODOT" --script tests/life_capture.gd -- --test` in a graphical session to capture the gestures and delivery sequence in `build/life/`.
 
 ## Credits
 

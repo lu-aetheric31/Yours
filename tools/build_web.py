@@ -41,11 +41,11 @@ data = {
     "music": uri(root / "art/winter.ogg", "audio/ogg"),
 }
 script = "\n".join((web / name).read_text(encoding="utf8") for name in
-                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "view.js", "input.js"])
+                   ["rules.js", "game.js", "flight.js", "drift.js", "swing.js", "pocket.js", "courier.js", "view.js", "input.js"])
 html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Floe Post — Pocket Coast Playtest</title>
+<title>Floe Post — Playtest 1.7</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101936;color:#cbeeff;font:14px system-ui,sans-serif}
 main{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -61,11 +61,15 @@ canvas:fullscreen{width:100vw;height:100vh;object-fit:contain;background:#101936
 <script>const DATA=""" + json.dumps(data, separators=(",", ":")).replace("<", r"\u003c") + """;
 </script><script>""" + script + """</script></body></html>"""
 
-guide = """FLOE POST    /    POCKET COAST    /    BROWSER PLAYTEST 1.6
+guide = """FLOE POST    /    BROWSER PLAYTEST 1.7
 
 Extract both files, then double-click Floe Post.html in the extracted
 folder. Open it in a current browser, outside the email or ZIP preview.
 No installation, login or internet connection is needed.
+
+Try tapping the penguin on the title screen. During a route, watch
+where each letter goes when you collect it. You can switch on reduced
+motion in Settings.
 
 Choose Pocket Coast and Start Route. Skate right, press Space or tap
 Swap, then skate right and up. The bottom strip is in your bag. Swap it

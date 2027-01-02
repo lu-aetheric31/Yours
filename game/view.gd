@@ -53,13 +53,21 @@ func _draw():
 		"credits": credits()
 		"settings": settings()
 		"pause": pause_panel()
-		"complete": receipt()
+		"complete":
+			receipt()
+			if not book.prefs[3]:
+				var hop=sin(PI*minf(1,page_age/.48))*9
+				bird(199,120-hop,1.5,time,false,false,"cheer" if page_age<.9 else "wave")
+				for k in 8:
+					var a=k*TAU/8+page_age*.5
+					star(320+cos(a)*54,98+sin(a)*28,2 if k%2 else 3,GOLD)
 		"postcard","letter": postcard()
 	if book.failed:
 		rect(0,0,640,14,NIGHT)
 		label("Save unavailable. Progress will only last this session.",320,4,GOLD,1,1)
 
 func title_scene(t,flight_drop=0):
+	harbor(t)
 	# Distant lightkeeper and a few freshly landed flakes.
 	var beam=.5+.5*cos(t*1.7)
 	star(334,147,4+roundi(beam*3),Color(SUN,.3+.6*beam))
@@ -69,7 +77,18 @@ func title_scene(t,flight_drop=0):
 	slab(507,282,63,7,Color("76b0d6"),3)
 	blit(sprites.box,499,178,4)
 	var bob=roundf(sin(t*2.65)*1.35)
-	bird(431,285+bob,4,t)
+	var pose="rest"
+	var cycle=fmod(t,11.0)
+	if not book.prefs[3]:
+		if greeting>0 or cycle<1.6: pose="high" if int(t*6)%2 else "wave"
+		elif cycle>6 and cycle<8.8: pose="read"
+	if greeting>0:
+		var lift=0 if book.prefs[3] else round((1.1-greeting)*21)
+		for j in 5:
+			var w=[4,6,5,3,1][j]
+			rect(464-w,141+j*2-lift,w*2,2,CORAL)
+		rect(463,141-lift,2,2,NIGHT)
+	bird(431,285+bob,4,t,false,false,pose)
 	# An origami courier and the little sky trail it unfolded from.
 	for i in 16:
 		var u=i/16.0
@@ -282,13 +301,29 @@ func board(t):
 	slab(pos.x-12,pos.y+9,24,5,Color("539fc5"))
 	if scale_b>.1:
 		var glide=not trail.is_empty() and not sending() and not warp_step() and not book.prefs[3]
+		var pose="rest"
+		if not book.prefs[3]:
+			if ice.won(state) and trail.is_empty():
+				pose="cheer"
+				pos.y-=sin(clampf(resting/.39,0,1)*PI)*11
+			elif sending(): pose="reach"
+			elif landing_time>0 and not trail: pose="brake"
+			elif resting>3 and fmod(resting,8.0)>5.8 and not trail: pose="read"
 		if glide:
+			pose="kick" if int(t*9)%2 else "glide"
 			var lean=[.16,0,-.16,0][heading]
 			draw_set_transform((pos+Vector2(0,11)).round(),lean)
-			bird(0,0,scale_b,t,facing,true)
+			bird(0,0,scale_b,t,facing,true,pose)
 			draw_set_transform(Vector2.ZERO)
 		else:
-			bird(pos.x,pos.y+11,scale_b,t,facing,false)
+			bird(pos.x,pos.y+11,scale_b,t,facing,false,pose)
+	if not book.prefs[3]:
+		for arrival in letters_in_flight:
+			var u=arrival[1]/.42
+			var loc=arrival[0].lerp(Vector2(342,22),u*u)
+			loc.y-=sin(PI*u)*31
+			blit(sprites.mail,loc.x-8,loc.y-5,1)
+			star(loc.x-10,loc.y+6,2,GOLD)
 	if not aiming and hint>=0 and hint<4 and trail.is_empty():
 		var to=pos+Vector2(Ice.DIR[hint])*(24+roundf(sin(t*6)*2))
 		arrow(to,hint)
@@ -487,3 +522,25 @@ func postcard():
 	for j in 4: label(lines[1+j],143,141+19*j,DEEP,1,0,2)
 	label("- "+lines[5],492,224,BLUE,1,2,2)
 	option(0,"Back" if page=="letter" else ("Journey complete" if chapter==3 else "Next coast"),230,250,180)
+
+# The lighthouse beam sweeps behind the menu art, leaving a broken trail
+# of warm light on the inlet. The little skiff bobs with its reflection.
+func harbor(t):
+	var sweep=cos(t*.76)
+	var light=Color(SUN,.13*absf(sweep))
+	for j in 86:
+		var h=roundi(2+j*.19)
+		rect(334+roundi(sweep*j*3),147-j*.18-h,3,h*2,light)
+	for j in 16:
+		var w=3+posmod(13*j,18)
+		rect(334-w*.5+cos(t*2+j)*6,216+j*3,w,1,Color(SUN,.6-.03*j))
+	var x=305+roundi(10*sin(t*.36))
+	var y=235+roundi(1.4*cos(t*2))
+	for k in 5:
+		rect(x-14+k,y+k,29-2*k,1,NIGHT)
+	rect(x-13,y,27,1,CORAL)
+	rect(x-1,y-18,2,18,NIGHT)
+	for k in 12:
+		rect(x+1,y-17+k,k+1,1,PAGE if k<8 else GOLD)
+		rect(x-2-k*.75,y-14+k,1+int(k*.75),1,Color("51c8c9"))
+	for k in 4: rect(x-8+sin(t*2+k)*4,y+6+k*3,15-k*3,1,Color(CYAN,.62-k*.12))

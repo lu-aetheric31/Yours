@@ -1,6 +1,7 @@
 ## Bitmap lettering, sprite sheets and pixel drawing helpers.
 extends Node2D
 
+const Courier=preload("res://game/courier.gd")
 const NIGHT = Color("101936")
 const DEEP = Color("182851")
 const BLUE = Color("305083")
@@ -159,7 +160,10 @@ func dress(n):
 	var colors := palette.duplicate()
 	for k in 3:
 		colors["rdh"[k]] = Color(COATS[n][k])
-	sprites.bird = sprite(PENGUIN, colors)
+	sprites.bird=sprite(PENGUIN,colors)
+	sprites.poses={}
+	for pose in Courier.POSES:
+		sprites.poses[pose]=ImageTexture.create_from_image(Courier.frame(PENGUIN,colors,pose))
 	sprites.scarf = [colors.r, colors.d, colors.h]
 
 func sprite(rows, colors = palette):
@@ -205,9 +209,9 @@ func star(x,y,r,c):
 	rect(x,y-r,1,2*r+1,c)
 	if r>=3: rect(x-1,y-1,3,3,c)
 
-func bird(x,y,s,phase,flip=false,moving=false):
+func bird(x,y,s,phase,flip=false,moving=false,pose="rest"):
 	var dir = -1 if flip else 1
-	var l = x-round(11.5*s)
+	if pose=="rest" and fmod(phase,4.4)>4.23: pose="blink"
 	var top = y-round(33*s)
 	# A two-tailed scarf trails the courier.
 	for j in range(13,-1,-1):
@@ -217,10 +221,7 @@ func bird(x,y,s,phase,flip=false,moving=false):
 		rect(sx,sy-s,s+1,5*s,NIGHT)
 		rect(sx,sy,s+1,3*s,sprites.scarf[1])
 		rect(sx,sy,s+1,2*s,sprites.scarf[2 if j in [10,12] else 0])
-	blit(sprites.bird,l,top,s,flip)
-	if fmod(phase,4.4)>4.23:
-		for n in [9,15]:
-			rect(l+((21-n) if flip else n)*s,top+15*s,2*s,s,SNOW)
+	blit(sprites.poses[pose],x-20*s,y-36*s,s,flip)
 	if s>=2:
 		# Leather satchel, brass clasp and a letter peeking out.
 		var bx = x-dir*9*s-4*s
